@@ -38,6 +38,8 @@ class SaoshuApp extends StatefulWidget {
 class _SaoshuAppState extends State<SaoshuApp> {
   late String _themeId;
   late Favorites _favorites;
+  p.ColorStyle? _colorStyle;
+  p.LiquidGlassQuality? _glassMode;
 
   @override
   void initState() {
@@ -46,6 +48,8 @@ class _SaoshuAppState extends State<SaoshuApp> {
     if (!appThemes.any((t) => t.id == _themeId)) _themeId = 'teal';
     _favorites = Favorites(widget.prefs);
     _favorites.addListener(_rebuild);
+    _colorStyle = _parseColorStyle(widget.prefs.getString('color_style'));
+    _glassMode = _parseGlass(widget.prefs.getString('liquid_glass'));
   }
 
   final ValueNotifier<bool> _dockHidden = ValueNotifier<bool>(false);
@@ -83,6 +87,42 @@ class _SaoshuAppState extends State<SaoshuApp> {
     widget.prefs.setString('theme_id', id);
   }
 
+  static p.ColorStyle? _parseColorStyle(String? raw) {
+    for (final style in appColorStyles) {
+      if (style.name == raw) return style;
+    }
+    return null;
+  }
+
+  static p.LiquidGlassQuality? _parseGlass(String? raw) {
+    switch (raw) {
+      case 'standard':
+        return p.LiquidGlassQuality.standard;
+      case 'ultra':
+        return p.LiquidGlassQuality.ultra;
+      default:
+        return null;
+    }
+  }
+
+  void _changeColorStyle(p.ColorStyle? style) {
+    setState(() => _colorStyle = style);
+    if (style == null) {
+      widget.prefs.remove('color_style');
+    } else {
+      widget.prefs.setString('color_style', style.name);
+    }
+  }
+
+  void _changeGlassMode(p.LiquidGlassQuality? quality) {
+    setState(() => _glassMode = quality);
+    if (quality == null) {
+      widget.prefs.remove('liquid_glass');
+    } else {
+      widget.prefs.setString('liquid_glass', quality.name);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return AppScope(
@@ -90,6 +130,10 @@ class _SaoshuAppState extends State<SaoshuApp> {
       favorites: _favorites,
       themeId: _themeId,
       changeTheme: _changeTheme,
+      colorStyle: _colorStyle,
+      changeColorStyle: _changeColorStyle,
+      glassMode: _glassMode,
+      changeGlassMode: _changeGlassMode,
       dockHidden: _dockHidden,
       haptic: _haptic,
       setHaptic: _setHaptic,
@@ -98,10 +142,18 @@ class _SaoshuAppState extends State<SaoshuApp> {
       child: p.PrismApp(
         title: '扫书新典',
         debugShowCheckedModeBanner: false,
-        theme: buildPrismTheme(_themeId, Brightness.light),
-        darkTheme: buildPrismTheme(_themeId, Brightness.dark),
+        theme: buildPrismTheme(
+          _themeId,
+          Brightness.light,
+          styleOverride: _colorStyle,
+        ),
+        darkTheme: buildPrismTheme(
+          _themeId,
+          Brightness.dark,
+          styleOverride: _colorStyle,
+        ),
         themeMode: p.ThemeMode.system,
-        liquidGlass: p.LiquidGlassQuality.standard,
+        liquidGlass: _glassMode,
         localizationsDelegates: const [
           ZhUiLocalizations.delegate,
           GlobalWidgetsLocalizations.delegate,

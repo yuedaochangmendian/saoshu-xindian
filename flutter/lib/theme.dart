@@ -49,17 +49,53 @@ p.ColorStyle themeStyleOf(String themeId) {
   }
 }
 
+/// 可选的色彩风格（FlClash 外观卡片「色彩风格」一行使用）。
+const appColorStyles = <p.ColorStyle>[
+  p.ColorStyle.vivid,
+  p.ColorStyle.tinted,
+  p.ColorStyle.soft,
+  p.ColorStyle.monochrome,
+];
+
+String colorStyleLabel(p.ColorStyle style) {
+  switch (style) {
+    case p.ColorStyle.vivid:
+      return '鲜艳';
+    case p.ColorStyle.tinted:
+      return '着色';
+    case p.ColorStyle.soft:
+      return '柔和';
+    case p.ColorStyle.monochrome:
+      return '单色';
+  }
+}
+
+/// 液态玻璃档位（null = 关闭；对应 `PrismApp.liquidGlass`）。
+const appGlassModes = <({String label, p.LiquidGlassQuality? quality})>[
+  (label: '关闭', quality: null),
+  (label: '标准', quality: p.LiquidGlassQuality.standard),
+  (label: '极致', quality: p.LiquidGlassQuality.ultra),
+];
+
+int glassModeIndexOf(p.LiquidGlassQuality? quality) => quality == null
+    ? 0
+    : (quality == p.LiquidGlassQuality.standard ? 1 : 2);
+
 /// Prism 主题工厂：10 套种子色 × 明暗 → `prism_ui.ThemeData`。
 ///
 /// prism 的 `ThemeData` 没有 Material 的子主题槽位（appBarTheme/cardTheme/
 /// inputDecorationTheme/...），组件外观由组件自身决定；这里只负责颜色体系。
-p.ThemeData buildPrismTheme(String themeId, Brightness brightness) {
+p.ThemeData buildPrismTheme(
+  String themeId,
+  Brightness brightness, {
+  p.ColorStyle? styleOverride,
+}) {
   final option = themeOptionOf(themeId);
   return p.ThemeData(
     colorScheme: p.ColorScheme.fromSeed(
       seedColor: Color(option.seed),
       brightness: brightness,
-      style: themeStyleOf(option.id),
+      style: styleOverride ?? themeStyleOf(option.id),
     ),
   );
 }

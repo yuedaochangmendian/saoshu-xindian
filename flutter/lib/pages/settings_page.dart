@@ -15,92 +15,10 @@ import '../data/database.dart';
 import '../theme.dart';
 import '../widgets/prism_app_bar.dart';
 import '../widgets/app_glyphs.dart';
+import '../widgets/config_section.dart';
 
-/// 数据页：主题选择、底栏磨砂、点击震动、统计与关于。
+/// 配置页（FlClash 式布局）：InfoHeader 小节 + 分组行，全部平铺不折叠。
 ///
-/// W7 债务清理（方案 §2.3 R8）：原实现把 Material `ExpansionTile` + `Material`
-/// 留在兼容桥里；桥删除后它们会因缺少 material `Theme` 在运行时失败，因此
-/// 这里改用 prism `p.Card` + `p.ListRow` + `AnimatedSize` 做等价折叠，语义
-/// （标题/副标题/展开收起动画）保留，组内开关、按钮、输入、对话框与提示不变。
-class _SettingsGroup extends StatefulWidget {
-  const _SettingsGroup({
-    required this.title,
-    required this.subtitle,
-    required this.children,
-  });
-
-  final String title;
-  final String subtitle;
-  final List<Widget> children;
-
-  @override
-  State<_SettingsGroup> createState() => _SettingsGroupState();
-}
-
-class _SettingsGroupState extends State<_SettingsGroup> {
-  bool _expanded = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = context.colorScheme;
-    return p.Card(
-      radius: p.AppCorner.lg,
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      inert: true,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Semantics(
-            button: true,
-            expanded: _expanded,
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () => setState(() => _expanded = !_expanded),
-              child: p.ListRow(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
-                title: Text(
-                  widget.title,
-                  style: p.AppTextStyle.subheadline
-                      .of(context, emphasized: true)
-                      .copyWith(color: scheme.onSurface),
-                ),
-                subtitle: Text(
-                  widget.subtitle,
-                  style: p.AppTextStyle.caption2
-                      .of(context)
-                      .copyWith(color: scheme.onSurfaceVariant),
-                ),
-                trailing: RotatedBox(
-                  quarterTurns: _expanded ? 2 : 0,
-                  child: p.GlyphIcon(
-                    p.Glyphs.chevronDown,
-                    size: 18,
-                    color: scheme.onSurfaceVariant,
-                  ),
-                ),
-              ),
-            ),
-          ),
-          AnimatedSize(
-            duration: const Duration(milliseconds: 200),
-            curve: Curves.easeOutCubic,
-            alignment: Alignment.topCenter,
-            child: _expanded
-                ? Padding(
-                    padding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: widget.children,
-                    ),
-                  )
-                : const SizedBox(width: double.infinity),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key});
 
@@ -147,10 +65,9 @@ class _SettingsPageState extends State<SettingsPage> {
 
   @override
   Widget build(BuildContext context) {
-    final scope = AppScope.of(context);
     final scheme = context.colorScheme;
     return p.PrismScaffold(
-      bar: PrismPageBar.of(context, title: '数据'),
+      bar: PrismPageBar.of(context, title: '配置'),
       body: Builder(
         builder: (context) => ListView(
           padding: pageListPadding(context, dockInset: true),
@@ -161,215 +78,52 @@ class _SettingsPageState extends State<SettingsPage> {
                   .of(context)
                   .copyWith(color: scheme.onSurfaceVariant),
             ),
-            const SizedBox(height: 16),
-            // 低频设置全部折叠成两组，页面只剩 数据/备份 + 个性化 + 关于。
-            _SettingsGroup(
-              title: '数据与备份',
-              subtitle: '本地备份 / WebDAV',
-              children: const [_BackupSection()],
+            const SizedBox(height: 12),
+            // FlClash 式：每个小节 InfoHeader + 一组分组行，全部平铺。
+            // FlClash 同款外观卡片：主题色板 → 色彩风格 → 液态玻璃 → 导航栏 → 震动。
+            const _AppearanceSection(),
+            const SizedBox(height: 20),
+            ConfigSection(
+              label: '桌面图标',
+              glyph: AppGlyphs.imageAdd,
+              rows: const [_IconRows()],
             ),
-            const SizedBox(height: 16),
-            _SettingsGroup(
-              title: '主题与个性化',
-              subtitle: '主题 / 点击震动 / 桌面图标',
-              children: [
-                const SizedBox(height: 2),
-                SizedBox(
-                  height: 44,
-                  child: ListView(
-                    scrollDirection: Axis.horizontal,
-                    children: [
-                      for (final option in appThemes)
-                        Padding(
-                          padding: const EdgeInsets.only(right: 8),
-                          child: _ThemeChip(
-                            option: option,
-                            selected: option.id == scope.themeId,
-                            onTap: () => scope.changeTheme(option.id),
-                          ),
-                        ),
-                    ],
-                  ),
+            const SizedBox(height: 20),
+            ConfigSection(
+              label: '数据与备份',
+              glyph: AppGlyphs.database,
+              rows: const [_BackupRows()],
+            ),
+            const SizedBox(height: 20),
+            ConfigSection(
+              label: '关于与更新',
+              glyph: AppGlyphs.systemUpdate,
+              rows: [
+                ConfigRow(
+                  glyph: AppGlyphs.bookOpen,
+                  title: Text('扫书新典 $_appVersionLabel'),
+                  subtitle: const Text('离线扫书资料阅读器（Flutter 版）'),
                 ),
-                const SizedBox(height: 12),
-                ValueListenableBuilder<bool>(
-                  valueListenable: scope.haptic,
-                  builder: (context, hapticEnabled, _) => _SwitchCard(
-                    title: '点击震动',
-                    hint: '默认关闭；开启后仅提供轻微触感',
-                    value: hapticEnabled,
-                    onChanged: scope.setHaptic,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    '桌面图标',
-                    style: p.AppTextStyle.headline
-                        .of(context, emphasized: true)
-                        .copyWith(color: scheme.onSurface),
-                  ),
-                ),
-                const SizedBox(height: 10),
-                const _IconSection(),
+                const _UpdateRows(),
               ],
             ),
             const SizedBox(height: 20),
-            Text(
-              '关于',
-              style: p.AppTextStyle.headline
-                  .of(context, emphasized: true)
-                  .copyWith(color: scheme.onSurface),
-            ),
-            const SizedBox(height: 10),
-            p.Card(
-              radius: p.AppCorner.lg,
-              padding: const EdgeInsets.all(16),
-              inert: true,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    '扫书新典 $_appVersionLabel',
-                    style: p.AppTextStyle.subheadline
-                        .of(context, emphasized: true)
-                        .copyWith(color: scheme.onSurface),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    '离线扫书资料阅读器（Flutter 版）。数据与原生版共用同一'
-                    '私有数据库；支持本地与 WebDAV 备份、贴吧网络浏览抓取、'
-                    '应用内检查更新。',
-                    style: p.AppTextStyle.footnote
-                        .of(context)
-                        .copyWith(height: 1.5, color: scheme.onSurfaceVariant),
-                  ),
-                  const SizedBox(height: 14),
-                  const p.Divider(height: 1),
-                  const SizedBox(height: 10),
-                  Text(
-                    '检查更新',
-                    style: p.AppTextStyle.footnote
-                        .of(context, emphasized: true)
-                        .copyWith(color: scheme.onSurface),
-                  ),
-                  const SizedBox(height: 8),
-                  const _UpdateSection(),
-                ],
-              ),
-            ),
           ],
         ),
       ),
     );
   }
+
 }
 
-class _ThemeChip extends StatelessWidget {
-  final AppThemeOption option;
-  final bool selected;
-  final VoidCallback onTap;
-
-  const _ThemeChip({
-    required this.option,
-    required this.selected,
-    required this.onTap,
-  });
+class _BackupRows extends StatefulWidget {
+  const _BackupRows();
 
   @override
-  Widget build(BuildContext context) {
-    final scheme = context.colorScheme;
-    return p.Card(
-      onPressed: onTap,
-      radius: p.AppCorner.lg,
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-      child: Row(
-        children: [
-          Container(
-            width: 18,
-            height: 18,
-            decoration: BoxDecoration(
-              color: Color(option.seed),
-              borderRadius: BorderRadius.circular(9),
-            ),
-          ),
-          const SizedBox(width: 8),
-          Text(
-            option.label,
-            style: p.AppTextStyle.footnote
-                .of(context, emphasized: selected)
-                .copyWith(color: selected ? scheme.primary : scheme.onSurface),
-          ),
-        ],
-      ),
-    );
-  }
+  State<_BackupRows> createState() => _BackupRowsState();
 }
 
-class _SwitchCard extends StatelessWidget {
-  final String title;
-  final String hint;
-  final bool value;
-  final ValueChanged<bool> onChanged;
-
-  const _SwitchCard({
-    required this.title,
-    required this.hint,
-    required this.value,
-    required this.onChanged,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = context.colorScheme;
-    return p.Card(
-      radius: p.AppCorner.lg,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-      inert: true,
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.only(top: 8),
-                  child: Text(
-                    title,
-                    style: p.AppTextStyle.subheadline
-                        .of(context, emphasized: true)
-                        .copyWith(color: scheme.onSurface),
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.only(top: 3, bottom: 8),
-                  child: Text(
-                    hint,
-                    style: p.AppTextStyle.caption2
-                        .of(context)
-                        .copyWith(color: scheme.onSurfaceVariant),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          p.Switch(value: value, onChanged: onChanged),
-        ],
-      ),
-    );
-  }
-}
-
-/// 备份与恢复区块：本地备份 / WebDAV 备份与恢复。
-class _BackupSection extends StatefulWidget {
-  const _BackupSection();
-
-  @override
-  State<_BackupSection> createState() => _BackupSectionState();
-}
-
-class _BackupSectionState extends State<_BackupSection> {
+class _BackupRowsState extends State<_BackupRows> {
   bool _busy = false;
   String _status = '';
 
@@ -615,106 +369,76 @@ class _BackupSectionState extends State<_BackupSection> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = context.colorScheme;
     final prefs = AppScope.of(context).prefs;
     final hasWebDav = (prefs.getString('webdav_server') ?? '').isNotEmpty;
-    return p.Card(
-      radius: p.AppCorner.lg,
-      padding: const EdgeInsets.all(14),
-      inert: true,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            '本地备份',
-            style: p.AppTextStyle.footnote
-                .of(context, emphasized: true)
-                .copyWith(color: scheme.onSurface),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ConfigRow.open(
+          glyph: AppGlyphs.download,
+          title: '备份到本机',
+          subtitle: '收藏 / 简记 / 设置快照，另存公共下载目录',
+          onTap: _busy ? null : _localBackup,
+        ),
+        ConfigRow.open(
+          glyph: AppGlyphs.restore,
+          title: '从本机恢复',
+          subtitle: '选择本地备份文件恢复',
+          onTap: _busy ? null : _localRestore,
+        ),
+        ConfigRow.open(
+          glyph: AppGlyphs.cloudUpload,
+          title: '上传备份到 WebDAV',
+          subtitle: hasWebDav
+              ? (prefs.getString('webdav_server') ?? '')
+              : '未配置服务器，点击填写',
+          onTap: _busy ? null : () => _webdavFlow(restore: false),
+        ),
+        ConfigRow.open(
+          glyph: AppGlyphs.cloudDownload,
+          title: '从 WebDAV 恢复',
+          subtitle: '列出云端备份并选择恢复',
+          onTap: _busy ? null : () => _webdavFlow(restore: true),
+        ),
+        if (_busy)
+          const Padding(
+            padding: EdgeInsets.fromLTRB(16, 8, 16, 0),
+            child: p.LinearProgressIndicator(minHeight: 2),
           ),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              Expanded(
-                child: _MiniAction(
-                  icon: AppGlyphs.download,
-                  label: '备份到本机',
-                  onTap: _busy ? null : _localBackup,
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: _MiniAction(
-                  icon: AppGlyphs.restore,
-                  label: '从本机恢复',
-                  onTap: _busy ? null : _localRestore,
-                ),
-              ),
-            ],
-          ),
-          const p.Divider(height: 24),
-          Text(
-            'WebDAV 云备份',
-            style: p.AppTextStyle.footnote
-                .of(context, emphasized: true)
-                .copyWith(color: scheme.onSurface),
-          ),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              Expanded(
-                child: _MiniAction(
-                  icon: AppGlyphs.cloudUpload,
-                  label: '上传备份',
-                  onTap: _busy ? null : () => _webdavFlow(restore: false),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: _MiniAction(
-                  icon: AppGlyphs.cloudDownload,
-                  label: '恢复云端备份',
-                  onTap: _busy ? null : () => _webdavFlow(restore: true),
-                ),
-              ),
-            ],
-          ),
-          if (_status.isNotEmpty) ...[
-            const SizedBox(height: 10),
-            Text(
+        if (_status.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            child: Text(
               _status,
               style: p.AppTextStyle.caption2
                   .of(context)
-                  .copyWith(color: scheme.onSurfaceVariant),
+                  .copyWith(color: context.colorScheme.onSurfaceVariant),
             ),
-          ],
-          if (_busy) ...[
-            const SizedBox(height: 10),
-            const p.LinearProgressIndicator(minHeight: 2),
-          ],
-          if (!hasWebDav) ...[
-            const SizedBox(height: 10),
-            Text(
+          ),
+        if (!hasWebDav)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            child: Text(
               '提示：WebDAV 需要服务器地址、账号与密码；目录不存在会自动创建。',
               style: p.AppTextStyle.caption2
                   .of(context)
-                  .copyWith(color: scheme.onSurfaceVariant),
+                  .copyWith(color: context.colorScheme.onSurfaceVariant),
             ),
-          ],
-        ],
-      ),
+          ),
+      ],
     );
   }
 }
 
-/// 检查更新区块：版本对比 + 镜像源选择 + 跳转下载。
-class _UpdateSection extends StatefulWidget {
-  const _UpdateSection();
+/// 检查更新：FlClash 式分组行（检查/下载/镜像/预览频道）。
+class _UpdateRows extends StatefulWidget {
+  const _UpdateRows();
 
   @override
-  State<_UpdateSection> createState() => _UpdateSectionState();
+  State<_UpdateRows> createState() => _UpdateRowsState();
 }
 
-class _UpdateSectionState extends State<_UpdateSection> {
+class _UpdateRowsState extends State<_UpdateRows> {
   bool _checking = false;
   String _status = '';
   String _currentVersion = '';
@@ -822,92 +546,57 @@ class _UpdateSectionState extends State<_UpdateSection> {
   @override
   Widget build(BuildContext context) {
     final scope = AppScope.of(context);
-    final scheme = context.colorScheme;
     final mirror = mirrorById(
       scope.prefs.getString('download_mirror') ?? 'direct',
     );
-    return p.Card(
-      radius: p.AppCorner.lg,
-      padding: const EdgeInsets.all(14),
-      inert: true,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      '当前版本 ${_currentVersion.isEmpty ? '…' : _currentVersion}',
-                      style: p.AppTextStyle.footnote
-                          .of(context, emphasized: true)
-                          .copyWith(color: scheme.onSurface),
-                    ),
-                    if (_status.isNotEmpty) ...[
-                      const SizedBox(height: 4),
-                      Text(
-                        _status,
-                        style: p.AppTextStyle.caption2
-                            .of(context)
-                            .copyWith(color: scheme.onSurfaceVariant),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-              p.FilledButton.icon(
-                onPressed: _checking ? null : _check,
-                icon: _checking
-                    ? const p.ActivityIndicator(size: 14)
-                    : const p.GlyphIcon(AppGlyphs.systemUpdate, size: 18),
-                label: const Text('检查更新'),
-              ),
-            ],
+    final hasNew = _latest != null && _status.startsWith('发现新版本');
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ConfigRow(
+          glyph: AppGlyphs.systemUpdate,
+          title: const Text('检查更新'),
+          subtitle: _status.isEmpty
+              ? Text('当前版本 ${_currentVersion.isEmpty ? '…' : _currentVersion}')
+              : Text(_status),
+          trailing: _checking
+              ? const p.ActivityIndicator(size: 18)
+              : const p.GlyphIcon(p.Glyphs.chevronForward, size: 18),
+          onTap: _checking ? null : _check,
+        ),
+        if (hasNew)
+          ConfigRow.open(
+            glyph: AppGlyphs.download,
+            title: '下载新版本 APK',
+            subtitle: _latest!.tag,
+            onTap: _latest!.apkUrl.isEmpty
+                ? null
+                : () {
+                    final url = UpdateService.applyMirror(
+                      _latest!.apkUrl,
+                      mirror.prefix,
+                    );
+                    SystemBridge.openUrl(url);
+                  },
           ),
-          if (_latest != null && _status.startsWith('发现新版本')) ...[
-            const SizedBox(height: 10),
-            p.FilledButton.icon(
-              onPressed: _latest!.apkUrl.isEmpty
-                  ? null
-                  : () {
-                      final url = UpdateService.applyMirror(
-                        _latest!.apkUrl,
-                        mirror.prefix,
-                      );
-                      SystemBridge.openUrl(url);
-                    },
-              icon: const p.GlyphIcon(AppGlyphs.download, size: 18),
-              label: const Text('下载新版本 APK'),
-            ),
-          ],
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              Text(
-                '下载镜像源',
-                style: p.AppTextStyle.footnote
-                    .of(context)
-                    .copyWith(color: scheme.onSurfaceVariant),
-              ),
-              const Spacer(),
-              p.TextButton(onPressed: _chooseMirror, child: Text(mirror.label)),
-            ],
-          ),
-          const SizedBox(height: 4),
-          _SwitchCard(
-            title: '接收预览版更新',
-            hint: '开启后检查更新会包含预发布版本（抢先体验，功能可能不稳定）',
-            value: _prerelease,
-            onChanged: (value) async {
-              setState(() => _prerelease = value);
-              final prefs = AppScope.of(context).prefs;
-              await prefs.setBool('update_prerelease', value);
-            },
-          ),
-        ],
-      ),
+        ConfigRow.open(
+          glyph: AppGlyphs.globe,
+          title: '下载镜像源',
+          subtitle: mirror.label,
+          onTap: _chooseMirror,
+        ),
+        ConfigRow.toggle(
+          glyph: AppGlyphs.sun,
+          title: '接收预览版更新',
+          subtitle: '开启后检查更新会包含预发布版本',
+          value: _prerelease,
+          onChanged: (value) async {
+            setState(() => _prerelease = value);
+            final prefs = AppScope.of(context).prefs;
+            await prefs.setBool('update_prerelease', value);
+          },
+        ),
+      ],
     );
   }
 }
@@ -948,11 +637,11 @@ class _MiniAction extends StatelessWidget {
 }
 
 /// 桌面图标选择区块：四款预置图标（activity-alias 切换）。
-class _IconSection extends StatefulWidget {
-  const _IconSection();
+class _IconRows extends StatefulWidget {
+  const _IconRows();
 
   @override
-  State<_IconSection> createState() => _IconSectionState();
+  State<_IconRows> createState() => _IconRowsState();
 }
 
 class _IconChoice {
@@ -980,7 +669,7 @@ const _iconChoices = <_IconChoice>[
   ),
 ];
 
-class _IconSectionState extends State<_IconSection> {
+class _IconRowsState extends State<_IconRows> {
   String _selected = 'default';
   bool _applying = false;
   bool _busy = false;
@@ -1055,11 +744,13 @@ class _IconSectionState extends State<_IconSection> {
   @override
   Widget build(BuildContext context) {
     final scheme = context.colorScheme;
-    return p.Card(
-      radius: p.AppCorner.lg,
-      padding: const EdgeInsets.all(14),
-      inert: true,
-      child: Column(
+    return p.ItemPositionProvider(
+      position: p.ItemPosition.startAndEnd,
+      child: p.Card(
+        shape: p.AppShape.of(const BorderRadius.all(Radius.circular(26))),
+        padding: const EdgeInsets.all(14),
+        inert: true,
+        child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
@@ -1164,7 +855,210 @@ class _IconSectionState extends State<_IconSection> {
                 .copyWith(color: scheme.onSurfaceVariant),
           ),
         ],
+        ),
       ),
+    );
+  }
+}
+
+/// FlClash 同款「外观」卡片：主题色板圆点（点选）+ 色彩风格/液态玻璃/导航栏样式
+/// 三行选项 + 震动开关。全部实时生效并持久化。
+class _AppearanceSection extends StatelessWidget {
+  const _AppearanceSection();
+
+  @override
+  Widget build(BuildContext context) {
+    final scope = AppScope.of(context);
+    return ConfigSection(
+      label: '外观',
+      glyph: AppGlyphs.palette,
+      rows: [
+        _ThemeSwatches(
+          selected: scope.themeId,
+          onSelect: (id) {
+            scope.changeTheme(id);
+            if (scope.colorStyle == null) {
+              // 跟随主题默认色彩风格时，切主题后重建主题即生效。
+              scope.changeColorStyle(null);
+            }
+          },
+        ),
+        _OptionRow<p.ColorStyle?>(
+          glyph: AppGlyphs.star,
+          title: '色彩风格',
+          value: scope.colorStyle,
+          options: const [null, ...appColorStyles],
+          labelOf: (style) => style == null ? '跟随主题' : colorStyleLabel(style),
+          onChanged: scope.changeColorStyle,
+        ),
+        _OptionRow<p.LiquidGlassQuality?>(
+          glyph: AppGlyphs.liquidGlass,
+          title: '液态玻璃',
+          value: scope.glassMode,
+          options: [for (final mode in appGlassModes) mode.quality],
+          labelOf: (quality) => appGlassModes
+              .firstWhere((mode) => mode.quality == quality)
+              .label,
+          onChanged: scope.changeGlassMode,
+        ),
+        ValueListenableBuilder<bool>(
+          valueListenable: scope.haptic,
+          builder: (context, hapticEnabled, _) => ConfigRow.toggle(
+            glyph: AppGlyphs.thumbUp,
+            title: '点击震动',
+            subtitle: '默认关闭；开启后仅提供轻微触感',
+            value: hapticEnabled,
+            onChanged: scope.setHaptic,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// 主题色板：一行圆点（44 格），选中描环 + 勾，点击即切换。
+class _ThemeSwatches extends StatelessWidget {
+  const _ThemeSwatches({required this.selected, required this.onSelect});
+
+  static const double _size = 44;
+  static const double _dot = 32;
+  static const double _ring = 2.5;
+
+  final String selected;
+  final ValueChanged<String> onSelect;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = context.colorScheme;
+    final level = context.raisedSurfaceLevel;
+    return p.ItemPositionProvider(
+      position: p.ItemPosition.startAndEnd,
+      child: p.Card(
+        shape: p.AppShape.of(const BorderRadius.all(Radius.circular(26))),
+        padding: const EdgeInsets.all(10),
+        inert: true,
+        child: p.SurfaceScope(
+          level: level,
+          child: Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (final option in appThemes)
+                _swatch(context, scheme, option),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _swatch(BuildContext context, p.ColorScheme scheme, AppThemeOption option) {
+    final fill = Color(option.seed);
+    final isSelected = option.id == selected;
+    return p.PressSurface(
+      fill: p.Colors.transparent,
+      shape: p.AppShape.circle,
+      selected: isSelected,
+      childFills: true,
+      onPressed: () => onSelect(option.id),
+      child: Semantics(
+        label: option.label,
+        child: SizedBox.square(
+          dimension: _size,
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              if (isSelected)
+                DecoratedBox(
+                  decoration: ShapeDecoration(
+                    shape: p.AppShape.circle.copyWith(
+                      side: BorderSide(color: fill, width: _ring),
+                    ),
+                  ),
+                  child: const SizedBox.expand(),
+                ),
+              SizedBox.square(
+                dimension: _dot,
+                child: DecoratedBox(
+                  decoration: ShapeDecoration(
+                    color: fill,
+                    shape: p.AppShape.circle,
+                  ),
+                ),
+              ),
+              if (isSelected)
+                p.GlyphIcon(
+                  p.Glyphs.check,
+                  size: 18,
+                  color: p.Theme.brightnessOf(context) == Brightness.dark
+                      ? const Color(0xFFFFFFFF)
+                      : const Color(0xFF000000),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// FlClash `ListItem.options` 等价：一行点击 → 弹层单选 → 立即生效。
+class _OptionRow<T> extends StatelessWidget {
+  const _OptionRow({
+    required this.glyph,
+    required this.title,
+    required this.value,
+    required this.options,
+    required this.labelOf,
+    required this.onChanged,
+  });
+
+  final p.Glyph glyph;
+  final String title;
+  final T value;
+  final List<T> options;
+  final String Function(T value) labelOf;
+  final ValueChanged<T> onChanged;
+
+  Future<void> _pick(BuildContext context) async {
+    // 用索引做返回值：取消 = null，选中「跟随主题/关闭」（值本身为 null）
+    // 也能与取消区分开。
+    final pickedIndex = await p.showFloatingDialog<int>(
+      context: context,
+      child: p.AlertDialog(
+        title: title,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (var i = 0; i < options.length; i++)
+              p.ItemPositionProvider(
+                position: p.ItemPosition.get(i, options.length),
+                child: p.DecorationListItem(
+                  onPressed: () => Navigator.of(context).pop(i),
+                  title: Text(labelOf(options[i])),
+                  trailing: options[i] == value
+                      ? const p.GlyphIcon(p.Glyphs.check)
+                      : null,
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (pickedIndex == null) return;
+    final picked = options[pickedIndex];
+    if (picked == value) return;
+    onChanged(picked);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ConfigRow(
+      glyph: glyph,
+      title: Text(title),
+      subtitle: Text(labelOf(value)),
+      trailing: const p.GlyphIcon(p.Glyphs.chevronForward, size: 18),
+      onTap: () => _pick(context),
     );
   }
 }

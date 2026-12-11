@@ -330,8 +330,8 @@ class _HomePageState extends State<HomePage> {
                 _ActionCard(
                   icon: AppGlyphs.database,
                   iconColor: const Color(0xFF009688),
-                  title: '数据与设置',
-                  desc: '备份 · 主题 · 更新',
+                  title: '配置',
+                  desc: '主题 · 备份 · 更新',
                   onTap: () => _gotoTab(4),
                 ),
               ],

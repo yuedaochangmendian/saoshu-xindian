@@ -500,6 +500,65 @@ abstract final class AppGlyphs {
     ], role: GlyphRole.detail),
   ]);
 
+  /// 调色板（外观-主题色）。
+  static const palette = Glyph([
+    GlyphPolyline([
+      GlyphVertex(3.5, 5.5, 1.8),
+      GlyphVertex(20.5, 5.5, 1.8),
+      GlyphVertex(20.5, 18.5, 1.8),
+      GlyphVertex(3.5, 18.5, 1.8),
+    ], closed: true, role: GlyphRole.line),
+    GlyphCircle(8, 9.5, 1.3, role: GlyphRole.detail),
+    GlyphCircle(12, 9.5, 1.3, role: GlyphRole.detail),
+    GlyphCircle(16, 9.5, 1.3, role: GlyphRole.detail),
+    GlyphCircle(8, 14, 1.3, role: GlyphRole.detail),
+    GlyphCircle(12, 14, 1.3, role: GlyphRole.detail),
+    GlyphCircle(16, 14, 1.3, role: GlyphRole.detail),
+  ]);
+
+  /// 图层（外观-导航栏样式）。
+  static const layers = Glyph([
+    GlyphPolyline([
+      GlyphVertex(12, 3.6, 0.8),
+      GlyphVertex(20.4, 8, 0.8),
+      GlyphVertex(12, 12.4, 0.8),
+      GlyphVertex(3.6, 8, 0.8),
+    ], closed: true, role: GlyphRole.line),
+    GlyphPolyline([
+      GlyphVertex(3.6, 12),
+      GlyphVertex(12, 16.4, 0.8),
+      GlyphVertex(20.4, 12),
+    ], role: GlyphRole.detail),
+    GlyphPolyline([
+      GlyphVertex(3.6, 16),
+      GlyphVertex(12, 20.4, 0.8),
+      GlyphVertex(20.4, 16),
+    ], role: GlyphRole.detail),
+  ]);
+
+  /// 液态玻璃（外观-玻璃档位）。
+  static const liquidGlass = Glyph([
+    GlyphCircle(9.2, 9.2, 6, role: GlyphRole.line),
+    GlyphCircle(14.8, 14.8, 6, role: GlyphRole.line),
+    GlyphPolyline([
+      GlyphVertex(5.6, 9.2),
+      GlyphVertex(9.2, 9.2),
+    ], role: GlyphRole.detail),
+  ]);
+
+  /// 太阳（预览/亮度语义，备用）。
+  static const sun = Glyph([
+    GlyphCircle(12, 12, 4.2, role: GlyphRole.line),
+    GlyphPolyline([GlyphVertex(12, 2.8), GlyphVertex(12, 5)], role: GlyphRole.detail),
+    GlyphPolyline([GlyphVertex(12, 19), GlyphVertex(12, 21.2)], role: GlyphRole.detail),
+    GlyphPolyline([GlyphVertex(2.8, 12), GlyphVertex(5, 12)], role: GlyphRole.detail),
+    GlyphPolyline([GlyphVertex(19, 12), GlyphVertex(21.2, 12)], role: GlyphRole.detail),
+    GlyphPolyline([GlyphVertex(5.5, 5.5), GlyphVertex(7, 7)], role: GlyphRole.detail),
+    GlyphPolyline([GlyphVertex(17, 17), GlyphVertex(18.5, 18.5)], role: GlyphRole.detail),
+    GlyphPolyline([GlyphVertex(18.5, 5.5), GlyphVertex(17, 7)], role: GlyphRole.detail),
+    GlyphPolyline([GlyphVertex(7, 17), GlyphVertex(5.5, 18.5)], role: GlyphRole.detail),
+  ]);
+
   /// 已导入：实心圆 + 对勾。
   static const checkCircle = Glyph([
     GlyphCircle(12, 12, 8.2, role: GlyphRole.line),

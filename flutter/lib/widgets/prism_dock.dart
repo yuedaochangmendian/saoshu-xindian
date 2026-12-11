@@ -23,7 +23,7 @@ class PrismDock extends StatelessWidget {
     this.labels = defaultLabels,
   });
 
-  static const defaultLabels = <String>['首页', '书库', '网络', '收藏', '数据'];
+  static const defaultLabels = <String>['首页', '书库', '网络', '收藏', '配置'];
 
   final int index;
   final List<String> labels;

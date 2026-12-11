@@ -17,6 +17,14 @@ class AppScope extends InheritedWidget {
   final String themeId;
   final ValueChanged<String> changeTheme;
 
+  /// 色彩风格覆盖（null = 按主题默认 vivid/tinted）。
+  final p.ColorStyle? colorStyle;
+  final ValueChanged<p.ColorStyle?> changeColorStyle;
+
+  /// 液态玻璃档位（null = 关闭）。
+  final p.LiquidGlassQuality? glassMode;
+  final ValueChanged<p.LiquidGlassQuality?> changeGlassMode;
+
   /// dock 滚动隐藏开关（书库页下滑隐藏、上滑出现，切页自动复位）。
   final ValueNotifier<bool> dockHidden;
 
@@ -36,6 +44,10 @@ class AppScope extends InheritedWidget {
     required this.favorites,
     required this.themeId,
     required this.changeTheme,
+    required this.colorStyle,
+    required this.changeColorStyle,
+    required this.glassMode,
+    required this.changeGlassMode,
     required this.dockHidden,
     required this.haptic,
     required this.setHaptic,
@@ -48,11 +60,14 @@ class AppScope extends InheritedWidget {
       context.dependOnInheritedWidgetOfExactType<AppScope>()!;
 
   @override
-  bool updateShouldNotify(AppScope old) => themeId != old.themeId;
+  bool updateShouldNotify(AppScope old) =>
+      themeId != old.themeId ||
+      colorStyle != old.colorStyle ||
+      glassMode != old.glassMode;
 }
 
 /// 主外壳：五个页面 + 官方 Prism 浮动 dock。
-/// 页面：首页 / 书库（分类浏览+名词解释）/ 网络浏览 / 收藏与简记 / 数据。
+/// 页面：首页 / 书库（分类浏览+名词解释）/ 网络浏览 / 收藏与简记 / 配置。
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key});
 
@@ -61,7 +76,7 @@ class HomeShell extends StatefulWidget {
 }
 
 class _HomeShellState extends State<HomeShell> {
-  static const _labels = ['首页', '书库', '网络', '收藏', '数据'];
+  static const _labels = ['首页', '书库', '网络', '收藏', '配置'];
 
   @override
   Widget build(BuildContext context) {
