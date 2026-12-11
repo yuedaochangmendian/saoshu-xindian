@@ -1,9 +1,13 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' show Icons;
+import 'package:flutter/widgets.dart';
+import 'package:prism_ui/icons/icons.dart' as p;
+import 'package:prism_ui/prism_ui.dart' as p;
 
 import '../app.dart';
 import '../data/database.dart';
 import '../services/system_bridge.dart';
 import '../widgets/category_style.dart';
+import '../widgets/prism_app_bar.dart';
 import 'search_page.dart';
 
 class HomePage extends StatefulWidget {
@@ -20,6 +24,7 @@ class _ActionCard extends StatelessWidget {
   final String title;
   final String desc;
   final VoidCallback onTap;
+
   const _ActionCard(
       {required this.icon,
       required this.iconColor,
@@ -29,91 +34,87 @@ class _ActionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Material(
-      color: scheme.surfaceContainerLow,
-      borderRadius: BorderRadius.circular(18),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(18),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-          child: Row(
-            children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: iconColor.withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(12),
-                ),
+    final scheme = context.colorScheme;
+    return p.Card(
+      onPressed: onTap,
+      radius: p.AppCorner.lg,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      child: Row(
+        children: [
+          DecoratedBox(
+            decoration: ShapeDecoration(
+              color: iconColor.withValues(alpha: 0.14),
+              shape: p.AppShape.all(12),
+            ),
+            child: SizedBox.square(
+              dimension: 40,
+              child: Center(
                 child: Icon(icon, size: 22, color: iconColor),
               ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(title,
-                        style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w700,
-                            color: scheme.onSurface)),
-                    Text(desc,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                            fontSize: 11, color: scheme.onSurfaceVariant)),
-                  ],
-                ),
-              ),
-              Icon(Icons.chevron_right_rounded,
-                  size: 20, color: scheme.onSurfaceVariant),
-            ],
+            ),
           ),
-        ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title,
+                    style: p.AppTextStyle.subheadline
+                        .of(context, emphasized: true)
+                        .copyWith(color: scheme.onSurface)),
+                Text(desc,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: p.AppTextStyle.caption2
+                        .of(context)
+                        .copyWith(color: scheme.onSurfaceVariant)),
+              ],
+            ),
+          ),
+          p.GlyphIcon(
+            p.Glyphs.chevronForward,
+            size: 20,
+            color: scheme.onSurfaceVariant,
+          ),
+        ],
       ),
     );
   }
 }
 
+/// 分类直达贴纸：保留每种分类自己的底色与图标。
 class _CategoryTile extends StatelessWidget {
   final String name;
   final int count;
   final VoidCallback onTap;
+
   const _CategoryTile(
       {required this.name, required this.count, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
     final style = categoryStyleOf(name);
-    return Material(
-      color: style.container,
-      borderRadius: BorderRadius.circular(16),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(16),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(style.icon, size: 20, color: style.onContainer),
-              const SizedBox(height: 4),
-              Text(name,
-                  style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                      color: style.onContainer)),
-              Text('$count 条',
-                  style: TextStyle(
-                      fontSize: 10,
-                      color: style.onContainer.withValues(alpha: 0.75))),
-            ],
-          ),
-        ),
+    return p.PressSurface(
+      fill: style.container,
+      shape: p.AppShape.all(16),
+      onPressed: onTap,
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(style.icon, size: 20, color: style.onContainer),
+          const SizedBox(height: 4),
+          Text(name,
+              style: p.AppTextStyle.subheadline
+                  .of(context, emphasized: true)
+                  .copyWith(color: style.onContainer)),
+          Text('$count 条',
+              style: p.AppTextStyle.caption2
+                  .of(context)
+                  .copyWith(color: style.onContainer.withValues(alpha: 0.75))),
+        ],
       ),
     );
   }
@@ -188,7 +189,7 @@ class _HomePageState extends State<HomePage> {
 
   void _openSearch() {
     Navigator.of(context)
-        .push(MaterialPageRoute(builder: (_) => const SearchPage()));
+        .push(p.CardPageRoute(builder: (_) => const SearchPage()));
   }
 
   /// 首页分类入口：跳转书库-分类浏览并选中该分类。
@@ -199,99 +200,78 @@ class _HomePageState extends State<HomePage> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    if (_dbPreparing) {
-      return Scaffold(
-        body: Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const CircularProgressIndicator(),
-              const SizedBox(height: 16),
-              Text(_prepareStatus.isEmpty ? '正在准备数据…' : _prepareStatus,
-                  style: TextStyle(color: scheme.onSurfaceVariant)),
-            ],
-          ),
-        ),
-      );
-    }
-    return Scaffold(
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
+    final scheme = context.colorScheme;
+    return p.PrismScaffold(
+      bar: PrismPageBar.of(context, title: '扫书新典'),
+      body: Builder(builder: (context) {
+        if (_dbPreparing) {
+          return Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const p.ActivityIndicator.page(),
+                const SizedBox(height: 16),
+                Text(
+                    _prepareStatus.isEmpty ? '正在准备数据…' : _prepareStatus,
+                    style: p.AppTextStyle.footnote
+                        .of(context)
+                        .copyWith(color: scheme.onSurfaceVariant)),
+              ],
+            ),
+          );
+        }
+        return ListView(
+          padding: pageListPadding(context, dockInset: true),
           children: [
             Row(
               children: [
-                Expanded(
-                  child: Text('扫书新典',
-                      style: TextStyle(
-                          fontSize: 23,
-                          fontWeight: FontWeight.w700,
-                          color: scheme.primary)),
+                p.TonalChip(
+                  label: _versionLabel,
+                  color: scheme.primaryContainer,
+                  foregroundColor: scheme.onPrimaryContainer,
                 ),
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: scheme.primaryContainer,
-                    borderRadius: BorderRadius.circular(9),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    '$_docs 条内容 · $_books 本书名 · $_sources 条来源',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: p.AppTextStyle.caption2
+                        .of(context)
+                        .copyWith(color: scheme.onSurfaceVariant),
                   ),
-                  child: Text(_versionLabel,
-                      style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                          color: scheme.onPrimaryContainer)),
                 ),
               ],
             ),
-            const SizedBox(height: 3),
-            Text(
-              '$_docs 条内容 · $_books 本书名 · $_sources 条来源',
-              style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
-            ),
             const SizedBox(height: 12),
-            Material(
-              color: scheme.primaryContainer.withValues(alpha: 0.35),
-              borderRadius: BorderRadius.circular(26),
-              child: InkWell(
-                borderRadius: BorderRadius.circular(26),
-                onTap: _openSearch,
-                child: Padding(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
-                  child: Row(
-                    children: [
-                      Icon(Icons.search, color: scheme.primary, size: 22),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text('搜索书名、作者或正文',
-                            style: TextStyle(
-                                fontSize: 14, color: scheme.onSurface)),
-                      ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 10, vertical: 5),
-                        decoration: BoxDecoration(
-                          color: scheme.primary,
-                          borderRadius: BorderRadius.circular(26),
-                        ),
-                        child: Text('搜索 ›',
-                            style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w700,
-                                color: scheme.onPrimary)),
-                      ),
-                    ],
+            p.Card(
+              onPressed: _openSearch,
+              radius: p.AppCorner.xl,
+              padding:
+                  const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
+              child: Row(
+                children: [
+                  p.GlyphIcon(p.Glyphs.search, size: 22, color: scheme.primary),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text('搜索书名、作者或正文',
+                        style: p.AppTextStyle.subheadline
+                            .of(context)
+                            .copyWith(color: scheme.onSurface)),
                   ),
-                ),
+                  p.TonalChip(
+                    label: '搜索',
+                    color: scheme.primary,
+                    foregroundColor: scheme.onPrimary,
+                  ),
+                ],
               ),
             ),
             const SizedBox(height: 16),
             Text('板块直达',
-                style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                    color: scheme.onSurface)),
+                style: p.AppTextStyle.subheadline
+                    .of(context, emphasized: true)
+                    .copyWith(color: scheme.onSurface)),
             const SizedBox(height: 8),
             GridView.count(
               crossAxisCount: 3,
@@ -311,10 +291,9 @@ class _HomePageState extends State<HomePage> {
             ),
             const SizedBox(height: 16),
             Text('功能入口',
-                style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                    color: scheme.onSurface)),
+                style: p.AppTextStyle.subheadline
+                    .of(context, emphasized: true)
+                    .copyWith(color: scheme.onSurface)),
             const SizedBox(height: 8),
             GridView.count(
               crossAxisCount: 2,
@@ -358,8 +337,8 @@ class _HomePageState extends State<HomePage> {
               ],
             ),
           ],
-        ),
-      ),
+        );
+      }),
     );
   }
 }

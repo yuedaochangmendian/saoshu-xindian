@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
+import 'package:prism_ui/prism_ui.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'pages/books_page.dart';
@@ -7,7 +8,7 @@ import 'pages/home_page.dart';
 import 'pages/tieba/forum_page.dart';
 import 'pages/settings_page.dart';
 import 'prefs.dart';
-import 'widgets/app_dock.dart';
+import 'widgets/prism_dock.dart';
 
 /// 全局共享状态。
 class AppScope extends InheritedWidget {
@@ -50,7 +51,7 @@ class AppScope extends InheritedWidget {
   bool updateShouldNotify(AppScope old) => themeId != old.themeId;
 }
 
-/// 主外壳：五个页面 + 可拖动悬浮胶囊 dock（Bettbox 交互模型）。
+/// 主外壳：五个页面 + 官方 Prism 浮动 dock。
 /// 页面：首页 / 书库（分类浏览+名词解释）/ 网络浏览 / 收藏与简记 / 数据。
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key});
@@ -60,26 +61,11 @@ class HomeShell extends StatefulWidget {
 }
 
 class _HomeShellState extends State<HomeShell> {
-  static const _icons = [
-    Icons.home_outlined,
-    Icons.grid_view_outlined,
-    Icons.public_outlined,
-    Icons.star_border,
-    Icons.storage_outlined
-  ];
-  static const _selectedIcons = [
-    Icons.home,
-    Icons.grid_view,
-    Icons.public,
-    Icons.star,
-    Icons.storage
-  ];
   static const _labels = ['首页', '书库', '网络', '收藏', '数据'];
 
   @override
   Widget build(BuildContext context) {
     final scope = AppScope.of(context);
-    final scheme = Theme.of(context).colorScheme;
     const pages = [
       HomePage(),
       BooksPage(),
@@ -87,21 +73,30 @@ class _HomeShellState extends State<HomeShell> {
       CollectionPage(),
       SettingsPage(),
     ];
-    // Bettbox 悬浮方案：页面铺满全屏，dock 以 Positioned 直接叠在内容上，
-    // 不用 Scaffold.bottomNavigationBar 槽位（杜绝槽位区域的色带/遮罩）。
-    return Scaffold(
-      backgroundColor: scheme.surfaceContainer,
-      body: Stack(
+    // 页面铺满全屏，dock 以 Positioned 直接叠在内容上（不用 PrismScaffold.foot，
+    // 因为 IndexedStack 保活 5 个页面、dock 必须只有一份）。
+    return p.Surface(
+      color: p.SurfaceLevel.page.colorOf(p.Theme.of(context).colorScheme),
+      child: Stack(
         children: [
           Positioned.fill(
             child: MediaQuery.removePadding(
               removeLeft: true,
               removeRight: true,
               context: context,
-              child: ValueListenableBuilder<int>(
-                valueListenable: scope.tabIndex,
-                builder: (context, index, _) =>
-                    IndexedStack(index: index, children: pages),
+              child: p.BottomInsetScope(
+                // 让 tab 页可用 `context.bottomInset` 一次算清「系统栏 + 浮动
+                // dock」占位；context.bottomInset 会再加系统栏 padding，故这里
+                // 减去它，避免双重留白（方案 R11）。
+                inset:
+                    (p.NavigationDock.insetOf(context) -
+                            MediaQuery.paddingOf(context).bottom)
+                        .clamp(0.0, double.infinity),
+                child: ValueListenableBuilder<int>(
+                  valueListenable: scope.tabIndex,
+                  builder: (context, index, _) =>
+                      IndexedStack(index: index, children: pages),
+                ),
               ),
             ),
           ),
@@ -119,23 +114,15 @@ class _HomeShellState extends State<HomeShell> {
               ),
               child: ValueListenableBuilder<int>(
                 valueListenable: scope.tabIndex,
-                builder: (context, index, child) =>
-                    ValueListenableBuilder<bool>(
-                  valueListenable: scope.haptic,
-                  builder: (context, hapticEnabled, _) => AppDock(
-                    index: index,
-                    count: 5,
-                    icons: _icons,
-                    selectedIcons: _selectedIcons,
-                    labels: _labels,
-                    hapticEnabled: hapticEnabled,
-                    onTap: (i) {
-                      if (i != index) {
-                        scope.dockHidden.value = false;
-                        scope.tabIndex.value = i;
-                      }
-                    },
-                  ),
+                builder: (context, index, child) => PrismDock(
+                  index: index,
+                  labels: _labels,
+                  onTap: (i) {
+                    if (i != index) {
+                      scope.dockHidden.value = false;
+                      scope.tabIndex.value = i;
+                    }
+                  },
                 ),
               ),
             ),

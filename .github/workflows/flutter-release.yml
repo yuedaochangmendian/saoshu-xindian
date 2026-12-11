@@ -23,12 +23,12 @@ jobs:
 
       - uses: actions/setup-java@v6
         with:
-          java-version: '21'
+          java-version: '17'
           distribution: 'temurin'
 
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.35.4'
+          flutter-version: '3.50.0'
           channel: stable
           cache: true
 
@@ -141,4 +141,4 @@ jobs:
             --repo "$GITHUB_REPOSITORY" \
             --prerelease \
             --title "扫书新典 v${VERSION}（Flutter 预览版）" \
-            --notes "扫书新典 v${VERSION}（CI 自动构建，Flutter 3.35.4；默认预览版，确认稳定后在 Releases 页面手动发布正式版）"
+            --notes "扫书新典 v${VERSION}（CI 自动构建，Flutter 3.50.0；默认预览版，确认稳定后在 Releases 页面手动发布正式版）"

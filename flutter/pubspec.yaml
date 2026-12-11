@@ -1,14 +1,18 @@
 name: saoshu_xindian
 description: 扫书新典 —— 离线扫书资料阅读器（Flutter 版）
 publish_to: 'none'
-version: 4.10.3+120
+version: 4.11.0-pre1+121
 
 environment:
-  sdk: ^3.0.0
+  sdk: ^3.13.0
+  flutter: '>=3.50.0'
 
 dependencies:
   flutter:
     sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  prism_ui: ^0.1.3
   crypto: ^3.0.6
   sqflite: ^2.4.1
   path: ^1.9.0

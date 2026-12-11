@@ -1,0 +1,34 @@
+扫书新典（saoshu-xindian）
+Copyright (C) 2026 扫书新典贡献者
+
+本程序是自由软件：你可以依据自由软件基金会发布的 GNU General Public
+License（第 3 版，或任何更新版本）重新发布和/或修改它。
+
+本程序以期对使用者有用为出发点而发布，但不提供任何担保；甚至不隐含
+对适销性或特定用途适用性的担保。详情请参阅 GNU General Public License。
+
+完整的许可证文本见本仓库根目录的 LICENSE 文件。
+源码仓库：https://github.com/yuedaochangmendian/saoshu-xindian
+
+------------------------------------------------------------------------
+第三方组件声明
+------------------------------------------------------------------------
+
+本项目的 Flutter 版 UI 使用 prism_ui 0.1.3（https://github.com/chen08209/prism_ui），
+其许可证为 GPL-3.0，与本项目许可证一致。以下为其上游 NOTICE 原文摘录
+（保留适配代码的原始归属与各自许可）：
+
+prism_ui contains code adapted from these projects, each under its own license as stated in the file headers:
+
+- lib/hct/: material_color_utilities, Copyright 2021 Google LLC, Apache License 2.0
+- lib/shapes/: material_new_shapes, Copyright (c) 2025 Agbama Gifted, MIT License
+- lib/sliver_list/: super_sliver_list, Copyright (c) 2024 Matej Knopp, Superlist and the contributors, MIT License
+- lib/navigator_resizable.dart: navigator_resizable, Copyright (c) 2024 Daichi Fujita, MIT License
+- shaders/ink_sparkle.frag: Flutter, Copyright 2013 The Flutter Authors, BSD 3-Clause License
+
+注：上述适配代码仍随上游 prism_ui 一并使用，其文件路径以 prism_ui 包内为准；
+本项目未直接复制这些文件，故不再另行分发其源码副本。若后续对 prism_ui 做
+vendor 补丁，必须在发布物中固定上游 commit、随附补丁说明并保留其 LICENSE/NOTICE。
+
+Flutter SDK 与其内置组件由 Google LLC 提供，遵循 BSD-style 许可证；
+本项目未修改 Flutter SDK 本体。

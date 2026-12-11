@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
+import 'package:prism_ui/prism_ui.dart' as p;
 
 /// 五套主题的种子色（与原生版一致的识别色）。
 class AppThemeOption {
@@ -23,56 +24,42 @@ const appThemes = <AppThemeOption>[
   AppThemeOption('tieba_black', '高级黑', 0xFF171717),
 ];
 
-ThemeData buildTheme(String themeId, Brightness brightness) {
-  final option = appThemes.firstWhere(
-    (t) => t.id == themeId,
-    orElse: () => appThemes.first,
-  );
-  final scheme = ColorScheme.fromSeed(
-    seedColor: Color(option.seed),
-    brightness: brightness,
-  );
-  final isDark = brightness == Brightness.dark;
-  return ThemeData(
-    useMaterial3: true,
-    colorScheme: scheme,
-    scaffoldBackgroundColor: scheme.surfaceContainer,
-    appBarTheme: AppBarTheme(
-      backgroundColor: scheme.surfaceContainer,
-      surfaceTintColor: Colors.transparent,
-      elevation: 0,
-      centerTitle: false,
-      titleTextStyle: TextStyle(
-        fontSize: 19,
-        fontWeight: FontWeight.w700,
-        color: scheme.onSurface,
-      ),
+/// 取主题配置项；未知 id 回退到首个主题。
+AppThemeOption themeOptionOf(String themeId) =>
+    appThemes.firstWhere((t) => t.id == themeId, orElse: () => appThemes.first);
+
+/// 色彩风格按主题分组：TiebaLite 官方色板走 `vivid`（高彩度强调色、中性表面），
+/// 基础五色与高级黑走 `tinted`（强调色与表面都带种子色相，整体更统一柔和）。
+p.ColorStyle themeStyleOf(String themeId) {
+  switch (themeId) {
+    case 'tieba_blue':
+    case 'tieba_pink':
+    case 'tieba_red':
+    case 'tieba_purple':
+      return p.ColorStyle.vivid;
+    case 'teal':
+    case 'ocean':
+    case 'amber':
+    case 'rose':
+    case 'violet':
+    case 'tieba_black':
+      return p.ColorStyle.tinted;
+    default:
+      return p.ColorStyle.soft;
+  }
+}
+
+/// Prism 主题工厂：10 套种子色 × 明暗 → `prism_ui.ThemeData`。
+///
+/// prism 的 `ThemeData` 没有 Material 的子主题槽位（appBarTheme/cardTheme/
+/// inputDecorationTheme/...），组件外观由组件自身决定；这里只负责颜色体系。
+p.ThemeData buildPrismTheme(String themeId, Brightness brightness) {
+  final option = themeOptionOf(themeId);
+  return p.ThemeData(
+    colorScheme: p.ColorScheme.fromSeed(
+      seedColor: Color(option.seed),
+      brightness: brightness,
+      style: themeStyleOf(option.id),
     ),
-    cardTheme: CardThemeData(
-      color: isDark ? scheme.surfaceContainerHigh : scheme.surfaceContainerLow,
-      elevation: 0,
-      margin: EdgeInsets.zero,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-    ),
-    inputDecorationTheme: InputDecorationTheme(
-      filled: true,
-      fillColor: scheme.surfaceContainerLow,
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(26),
-        borderSide: BorderSide.none,
-      ),
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-    ),
-    filledButtonTheme: FilledButtonThemeData(
-      style: FilledButton.styleFrom(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(26)),
-      ),
-    ),
-    chipTheme: ChipThemeData(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(11)),
-      side: BorderSide.none,
-    ),
-    snackBarTheme: const SnackBarThemeData(behavior: SnackBarBehavior.floating),
-    dividerTheme: DividerThemeData(color: scheme.outlineVariant, thickness: 1),
   );
 }

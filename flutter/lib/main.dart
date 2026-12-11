@@ -1,7 +1,10 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:prism_ui/prism_ui.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app.dart';
+import 'l10n/prism_ui_zh.dart';
 import 'prefs.dart';
 import 'network/tieba_client.dart';
 import 'services/secure_store.dart';
@@ -11,16 +14,16 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final prefs = await AppPrefs().load();
   await SecureStore.init(prefs);
-  await TiebaClient.ensureDevice(
-    (key) => prefs.getString(key),
-    (key, value) async {
-      if (value.isEmpty) {
-        await prefs.remove(key);
-      } else {
-        await prefs.setString(key, value);
-      }
-    },
-  );
+  await TiebaClient.ensureDevice((key) => prefs.getString(key), (
+    key,
+    value,
+  ) async {
+    if (value.isEmpty) {
+      await prefs.remove(key);
+    } else {
+      await prefs.setString(key, value);
+    }
+  });
   runApp(SaoshuApp(prefs: prefs));
 }
 
@@ -54,8 +57,9 @@ class _SaoshuAppState extends State<SaoshuApp> {
   final ValueNotifier<String?> _browseJump = ValueNotifier<String?>(null);
 
   /// 点击震动开关：dock 与设置页共享同一份实时状态。
-  late final ValueNotifier<bool> _haptic =
-      ValueNotifier<bool>(widget.prefs.getBool('haptic_enabled') ?? false);
+  late final ValueNotifier<bool> _haptic = ValueNotifier<bool>(
+    widget.prefs.getBool('haptic_enabled') ?? false,
+  );
 
   void _setHaptic(bool enabled) {
     _haptic.value = enabled;
@@ -91,12 +95,28 @@ class _SaoshuAppState extends State<SaoshuApp> {
       setHaptic: _setHaptic,
       tabIndex: _tabIndex,
       browseJump: _browseJump,
-      child: MaterialApp(
+      child: p.PrismApp(
         title: '扫书新典',
         debugShowCheckedModeBanner: false,
-        theme: buildTheme(_themeId, Brightness.light),
-        darkTheme: buildTheme(_themeId, Brightness.dark),
-        themeMode: ThemeMode.system,
+        theme: buildPrismTheme(_themeId, Brightness.light),
+        darkTheme: buildPrismTheme(_themeId, Brightness.dark),
+        themeMode: p.ThemeMode.system,
+        liquidGlass: p.LiquidGlassQuality.standard,
+        localizationsDelegates: const [
+          ZhUiLocalizations.delegate,
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
+        supportedLocales: const [Locale('zh', 'CN'), Locale('en', 'US')],
+        builder: (context, child) {
+          final size = MediaQuery.sizeOf(context);
+          return p.ViewScope(
+            size: size,
+            isMobile: size.width < 600,
+            child: child ?? const SizedBox.shrink(),
+          );
+        },
         home: const HomeShell(),
       ),
     );

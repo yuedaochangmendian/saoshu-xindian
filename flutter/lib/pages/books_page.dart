@@ -1,13 +1,16 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
+import 'package:prism_ui/prism_ui.dart' as p;
 
 import '../app.dart';
+import '../widgets/prism_app_bar.dart';
 import 'browse_page.dart';
 import 'glossary_page.dart';
 
-/// 书库：网络浏览 / 分类浏览 / 名词解释 三个并列视图。
+/// 书库：分类浏览 / 名词解释 两个并列视图。
 ///
-/// 切换逻辑：自定义滑动式分段控件（动画药丸指示器）+ AnimatedSwitcher 内容淡入，
-/// 状态全部保活（IndexedStack）；页签与 dock 只在滑动时隐藏，切换页签立即回显。
+/// 切换逻辑：prism `SegmentedControl` + AnimatedSwitcher 内容淡入，
+/// 状态全部保活（切回时子页 State 不销毁）；页签与 dock 只在滑动时隐藏，
+/// 切换页签立即回显。
 class BooksPage extends StatefulWidget {
   const BooksPage({super.key});
 
@@ -18,7 +21,7 @@ class BooksPage extends StatefulWidget {
 class _BooksPageState extends State<BooksPage> {
   int _index = 0;
 
-  static const _tabLabels = ['分类浏览', '名词解释'];
+  static const _segments = <(int, String)>[(0, '分类浏览'), (1, '名词解释')];
 
   AppScope? _scope;
 
@@ -62,22 +65,17 @@ class _BooksPageState extends State<BooksPage> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Scaffold(
-      body: SafeArea(
-        child: Column(
+    return p.PrismScaffold(
+      bar: PrismPageBar.of(context, title: '书库'),
+      body: Builder(builder: (context) {
+        // shell 已提供 BottomInsetScope；这里只取一次 dock 高度，不再叠加系统底边。
+        final dockInset = p.NavigationDock.insetOf(context);
+        return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-              child: Text('书库',
-                  style: TextStyle(
-                      fontSize: 19,
-                      fontWeight: FontWeight.w700,
-                      color: scheme.onSurface)),
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
+              padding:
+                  EdgeInsets.fromLTRB(16, MediaQuery.paddingOf(context).top + 8, 16, 8),
               child: ValueListenableBuilder<bool>(
                 valueListenable: AppScope.of(context).dockHidden,
                 builder: (context, hidden, child) => AnimatedSlide(
@@ -93,16 +91,16 @@ class _BooksPageState extends State<BooksPage> {
                         : child!,
                   ),
                 ),
-                child: _SegmentedControl(
-                  labels: _tabLabels,
-                  index: _index,
-                  onSelect: _select,
+                child: p.SegmentedControl<int>(
+                  segments: _segments,
+                  value: _index,
+                  onChanged: _select,
                 ),
               ),
             ),
             Expanded(
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                padding: EdgeInsets.fromLTRB(16, 4, 16, dockInset),
                 child: NotificationListener<ScrollUpdateNotification>(
                   onNotification: (notification) {
                     // 下滑隐藏 dock 与二级页签，上滑立即出现。
@@ -141,8 +139,8 @@ class _BooksPageState extends State<BooksPage> {
               ),
             ),
           ],
-        ),
-      ),
+        );
+      }),
     );
   }
 
@@ -153,78 +151,5 @@ class _BooksPageState extends State<BooksPage> {
       default:
         return GlossarySection(key: ValueKey('page-\$index'));
     }
-  }
-}
-
-/// 滑动式分段控件：白色药丸随选中项平滑滑动，与底栏/滑块同一设计语言。
-class _SegmentedControl extends StatelessWidget {
-  final List<String> labels;
-  final int index;
-  final ValueChanged<int> onSelect;
-
-  const _SegmentedControl(
-      {required this.labels, required this.index, required this.onSelect});
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Container(
-      height: 48,
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: scheme.primaryContainer.withValues(alpha: 0.35),
-        borderRadius: BorderRadius.circular(24),
-      ),
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          return Stack(
-            children: [
-              AnimatedAlign(
-                duration: const Duration(milliseconds: 220),
-                curve: Curves.easeOutCubic,
-                alignment: Alignment(-1 + 2 * index / (labels.length - 1), 0),
-                child: FractionallySizedBox(
-                  widthFactor: 1 / labels.length,
-                  child: Container(
-                    height: double.infinity,
-                    margin: const EdgeInsets.all(2),
-                    decoration: BoxDecoration(
-                      color: scheme.surfaceContainerLowest,
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                  ),
-                ),
-              ),
-              Row(
-                children: [
-                  for (var i = 0; i < labels.length; i++)
-                    Expanded(
-                      child: GestureDetector(
-                        behavior: HitTestBehavior.opaque,
-                        onTap: () => onSelect(i),
-                        child: Center(
-                          child: AnimatedDefaultTextStyle(
-                            duration: const Duration(milliseconds: 180),
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: i == index
-                                  ? FontWeight.w700
-                                  : FontWeight.w500,
-                              color: i == index
-                                  ? scheme.primary
-                                  : scheme.onSurfaceVariant,
-                            ),
-                            child: Text(labels[i]),
-                          ),
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ],
-          );
-        },
-      ),
-    );
   }
 }

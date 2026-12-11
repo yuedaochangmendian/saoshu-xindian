@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
+import 'package:prism_ui/prism_ui.dart' as p;
 
 /// 贴吧富文本渲染：把正文里的 `#(哈哈)` 表情代码渲染成官方表情图片，
 /// 并提供楼主头像 URL 构造（对齐 TiebaLite StringUtil.getAvatarUrl：
@@ -93,7 +94,10 @@ final RegExp _emoticonPattern = RegExp(r'#\((([一-龥A-Za-z0-9~]+))\)');
 /// 把含 `#(x)` 的正文编译成 InlineSpan 列表。
 /// fontSize 决定表情图尺寸（0.9 行高，同 TiebaLite EmoticonUtil 比例）。
 List<InlineSpan> buildTiebaSpans(
-    String content, TextStyle style, double fontSize) {
+  String content,
+  TextStyle style,
+  double fontSize,
+) {
   if (!content.contains('#(')) {
     return [TextSpan(text: content, style: style)];
   }
@@ -102,7 +106,8 @@ List<InlineSpan> buildTiebaSpans(
   for (final match in _emoticonPattern.allMatches(content)) {
     if (match.start > last) {
       spans.add(
-          TextSpan(text: content.substring(last, match.start), style: style));
+        TextSpan(text: content.substring(last, match.start), style: style),
+      );
     }
     final id = tiebaEmoticonIds[match.group(2)];
     final size = fontSize * 0.9;
@@ -110,24 +115,24 @@ List<InlineSpan> buildTiebaSpans(
       // 表里没有的表情代码原样保留文本，不吞内容。
       spans.add(TextSpan(text: match.group(0), style: style));
     } else {
-      spans.add(WidgetSpan(
-        alignment: PlaceholderAlignment.bottom,
-        child: SizedBox(
-          width: size,
-          height: size,
-          child: Image.network(
-            _emoticonUrl(id),
-            fit: BoxFit.contain,
-            gaplessPlayback: true,
-            errorBuilder: (context, error, stack) => Text(
-              match.group(0)!,
-              style: style,
+      spans.add(
+        WidgetSpan(
+          alignment: PlaceholderAlignment.bottom,
+          child: SizedBox(
+            width: size,
+            height: size,
+            child: Image.network(
+              _emoticonUrl(id),
+              fit: BoxFit.contain,
+              gaplessPlayback: true,
+              errorBuilder: (context, error, stack) =>
+                  Text(match.group(0)!, style: style),
+              loadingBuilder: (context, child, progress) =>
+                  progress == null ? child : const SizedBox.shrink(),
             ),
-            loadingBuilder: (context, child, progress) =>
-                progress == null ? child : const SizedBox.shrink(),
           ),
         ),
-      ));
+      );
     }
     last = match.end;
   }
@@ -137,16 +142,23 @@ List<InlineSpan> buildTiebaSpans(
   return spans;
 }
 
-/// 可选中贴吧正文（reader 用）。
+/// 可选中贴吧正文（reader / 楼层 / 楼中楼共用）。
+/// W4 spike 结论：prism `SelectableText.rich` 基于 prism TextField +
+/// `_SpanController.buildTextSpan`，最终交给 RenderEditable/RenderParagraph，
+/// WidgetSpan 表情会内联渲染；复制用的是 `toPlainText()`，WidgetSpan 记为
+/// U+FFFC 占位符——与迁移前 Material SelectableText.rich 行为一致。
 class SelectableTiebaText extends StatelessWidget {
   final String content;
   final TextStyle style;
-  const SelectableTiebaText(
-      {super.key, required this.content, required this.style});
+  const SelectableTiebaText({
+    super.key,
+    required this.content,
+    required this.style,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return SelectableText.rich(
+    return p.SelectableText.rich(
       TextSpan(children: buildTiebaSpans(content, style, style.fontSize ?? 15)),
       style: style,
     );
@@ -158,16 +170,17 @@ class TiebaAvatar extends StatelessWidget {
   final String portrait;
   final String name;
   final double radius;
-  const TiebaAvatar(
-      {super.key,
-      required this.portrait,
-      required this.name,
-      this.radius = 10});
+  const TiebaAvatar({
+    super.key,
+    required this.portrait,
+    required this.name,
+    this.radius = 10,
+  });
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    if (portrait.isEmpty) return _fallback(scheme);
+    final scheme = context.colorScheme;
+    if (portrait.isEmpty) return _fallback(context, scheme);
     return ClipOval(
       child: Image.network(
         tiebaAvatarUrl(portrait),
@@ -175,25 +188,29 @@ class TiebaAvatar extends StatelessWidget {
         height: radius * 2,
         fit: BoxFit.cover,
         gaplessPlayback: true,
-        errorBuilder: (context, error, stack) => _fallback(scheme),
+        errorBuilder: (context, error, stack) => _fallback(context, scheme),
         loadingBuilder: (context, child, progress) =>
-            progress == null ? child : _fallback(scheme),
+            progress == null ? child : _fallback(context, scheme),
       ),
     );
   }
 
-  Widget _fallback(ColorScheme scheme) => Container(
-        width: radius * 2,
-        height: radius * 2,
-        decoration: BoxDecoration(
-            color: scheme.primaryContainer, shape: BoxShape.circle),
-        alignment: Alignment.center,
-        child: Text(
-          name.isEmpty ? '?' : name.characters.first,
-          style: TextStyle(
-              fontSize: radius,
-              fontWeight: FontWeight.w700,
-              color: scheme.onPrimaryContainer),
-        ),
-      );
+  Widget _fallback(BuildContext context, p.ColorScheme scheme) => Container(
+    width: radius * 2,
+    height: radius * 2,
+    decoration: BoxDecoration(
+      color: scheme.primaryContainer,
+      shape: BoxShape.circle,
+    ),
+    alignment: Alignment.center,
+    child: Text(
+      name.isEmpty ? '?' : name.characters.first,
+      style: p.AppTextStyle.custom(
+        context,
+        size: radius,
+        leading: radius * 1.2,
+        weight: FontWeight.w700,
+      ).copyWith(color: scheme.onPrimaryContainer),
+    ),
+  );
 }

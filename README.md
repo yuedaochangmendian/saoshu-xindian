@@ -5,7 +5,7 @@
 本仓库包含两个版本：
 
 - **原生版**（本 README 主体）：Java 原生 View 实现，Release 标签 `v3.x`
-- **Flutter 版**（`flutter/` 目录）：2026-10 起的迁移版本，Release 标签 `v4.0.0` 起（当前 latest 为 v4.2.3，预发布迭代见 `v4.2.x`/`v4.3.x`），与原生版同包名 `com.saoshu.xindian`，覆盖安装可继承原有数据库、收藏与设置
+- **Flutter 版**（`flutter/` 目录）：2026-10 起的迁移版本，Release 标签自 `v4.0.0` 起，与原生版同包名 `com.saoshu.xindian`，覆盖安装可继承原有数据库、收藏与设置；当前源码版本以 `flutter/pubspec.yaml` 为准（4.11.0-pre1+121），Prism UI 全面替换以 v4.11.0-pre1 预览版发布
 
 ## 下载
 
@@ -14,15 +14,23 @@ GitHub Release 提供：
 - Android APK：已签名、可直接安装的应用
 - 完整源码包：源码、离线数据库与构建配置（Flutter 版仅 APK，数据库由 CI 从上一版源码包还原）
 
-## Flutter 版功能（v4.3.x）
+## Flutter 版功能（当前源码 4.11.0-pre1+121）
 
 - 与原生版一致的核心体验：首页随机与统计、标题/全文双模式搜索（历史记录、进入自动弹输入法）、正文阅读（分类染色头卡、收藏、复制、上/下一篇）、书库分类浏览（帖子类型 + 日期筛选 + 无限下滑）、收藏与简记；名词解释按宝典 2022 新版重建（74 条，名词/雷点分类筛选）
 - **网络浏览**：内置贴吧客户端（协议按 TiebaLite/aiotieba 移植，完整 CommonRequest 设备字段），浏览 yy小说吧/哀伤雪刃主题列表，勾选抓取导入本地库，帖子预览含楼内图片，支持 BDUSS 登录（即时验证并显示账号，Keystore 加密存储）、导入历史管理与删除
 - **备份与恢复**：本地备份（收藏/简记/设置/导入的贴吧帖子，JSON 存本机）与 WebDAV 云备份（服务器/账号/目录配置，目录自动创建，云端备份点选恢复与删除），恢复时自动翻译收藏到新库 id
 - **检查更新**：应用内查询 GitHub 最新 Release 并做语义化版本比较，发现新版一键跳转下载；下载镜像源可选（GitHub 直连 / ghfast / gh-proxy）
 - **桌面图标切换**：四款预置图标（经典/绿书/蓝脊/灰页），activity-alias 动态启停，即时生效；另可从本地选图创建桌面快捷方式（Android 无运行时替换应用图标的 API，此为官方近似方案）
-- 五套主题（松石绿/海盐蓝/琥珀棕/樱雾粉/暮云紫）、深色模式跟随、M3 扁平化设计 + 超椭圆圆角、可拖动悬浮胶囊底栏（Bettbox 交互模型）
+- 十套主题（松石绿/海盐蓝/琥珀棕/樱雾粉/暮云紫，以及 TiebaLite 深海蓝/少女粉/新年红/星空紫/高级黑）、深色模式跟随；UI 已全面替换为 `prism_ui 0.1.3`（PrismApp / PrismScaffold / NavigationDock + 自绘 Glyph 底栏），原 Bettbox 自绘胶囊底栏已删除
 - 已知差异：贴吧增量水位采集、WebDAV 的内容库全量备份暂未迁移
+
+## Flutter 版构建与合规
+
+- 工具链：Flutter 3.50.0 / Dart 3.14.0；Android Gradle 9.5.0-all、AGP 9.3.1、KGP 2.4.20、JDK 17；CI（`.github/workflows/flutter-release.yml`）已与本机验证过的配置对齐（Flutter 3.50.0 / Java 17）
+- 依赖：`prism_ui ^0.1.3`（GPL-3.0，`https://github.com/chen08209/prism_ui`）；仓库根 `LICENSE`（GPL-3.0 全文）与 `NOTICE`（含上游适配代码归属摘录）
+- 构建：`cd flutter && flutter pub get && flutter analyze --no-fatal-infos && flutter build apk --release`
+- 状态：本轮 UI 替换已完成静态验证与本地 release 构建；真机交互回归尚未完成，未推送、未发布 Release
+- 详情：`flutter/docs/prism_release_prep.md`（发布准备与风险清单）、`flutter/docs/prism_ui_verification.md`（验证记录）
 
 ## 数据
 

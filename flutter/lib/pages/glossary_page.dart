@@ -1,7 +1,9 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
+import 'package:prism_ui/icons/icons.dart' as p;
+import 'package:prism_ui/prism_ui.dart' as p;
 import 'package:flutter/services.dart' show rootBundle;
 
 /// 名词解释：随包 glossary_terms.json（扫书宝典 2022 新版，按名词/雷点分类）。
@@ -94,23 +96,22 @@ class _GlossarySectionState extends State<GlossarySection> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final scheme = context.colorScheme;
     if (_loading) {
-      return const Center(child: CircularProgressIndicator());
+      return const Center(child: p.ActivityIndicator.page());
     }
     if (_error != null) {
-      return Text(_error!, style: TextStyle(color: scheme.onSurfaceVariant));
+      return Text(_error!,
+          style: p.AppTextStyle.footnote
+              .of(context)
+              .copyWith(color: scheme.onSurfaceVariant));
     }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        TextField(
+        p.SearchField(
+          hintText: '搜索名词或释义',
           onChanged: _onQueryChanged,
-          decoration: InputDecoration(
-            hintText: '搜索名词或释义',
-            prefixIcon: Icon(Icons.search, color: scheme.primary),
-            isDense: true,
-          ),
         ),
         const SizedBox(height: 8),
         Row(
@@ -118,16 +119,10 @@ class _GlossarySectionState extends State<GlossarySection> {
             for (final cat in const ['全部', '名词', '雷点'])
               Padding(
                 padding: const EdgeInsets.only(right: 8),
-                child: ChoiceChip(
-                  label: Text(cat),
-                  labelStyle: TextStyle(
-                      fontSize: 12,
-                      color: _categoryFilter == cat
-                          ? scheme.primary
-                          : scheme.onSurfaceVariant),
+                child: p.Chip(
+                  label: cat,
                   selected: _categoryFilter == cat,
-                  visualDensity: VisualDensity.compact,
-                  onSelected: (_) {
+                  onPressed: () {
                     setState(() => _categoryFilter = cat);
                     _applyFilter();
                   },
@@ -140,14 +135,15 @@ class _GlossarySectionState extends State<GlossarySection> {
           child: _filtered.isEmpty
               ? Center(
                   child: Text('没有匹配的词条',
-                      style: TextStyle(color: scheme.onSurfaceVariant)))
+                      style: p.AppTextStyle.footnote
+                          .of(context)
+                          .copyWith(color: scheme.onSurfaceVariant)))
               : ListView.builder(
-                  padding: const EdgeInsets.only(bottom: 140),
+                  padding: const EdgeInsets.symmetric(vertical: 4),
                   itemCount: _filtered.length,
                   itemBuilder: (context, index) => Padding(
                     padding: const EdgeInsets.only(bottom: 8),
-                    child:
-                        _GlossaryTile(entry: _filtered[index], scheme: scheme),
+                    child: _GlossaryTile(entry: _filtered[index]),
                   ),
                 ),
         ),
@@ -156,48 +152,71 @@ class _GlossarySectionState extends State<GlossarySection> {
   }
 }
 
-/// 单个词条：标题行（词 + 分类角标）+ 展开显示解释。
-class _GlossaryTile extends StatelessWidget {
+/// 单个词条：Prism 卡片 + 展开动画。
+///
+/// 原实现是逐条 ExpansionTile；方案 R8 要求离开 Material 的 ExpansionTile，
+/// 但 SliverCollapsibleSection 只折叠整组，无法保留「逐条展开/收起」语义，
+/// 因此这里用 p.Card + AnimatedSize 做逐条折叠（数据/筛选逻辑完全不变）。
+class _GlossaryTile extends StatefulWidget {
   final _GlossaryEntry entry;
-  final ColorScheme scheme;
 
-  const _GlossaryTile({required this.entry, required this.scheme});
+  const _GlossaryTile({required this.entry});
+
+  @override
+  State<_GlossaryTile> createState() => _GlossaryTileState();
+}
+
+class _GlossaryTileState extends State<_GlossaryTile> {
+  bool _expanded = false;
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: scheme.surfaceContainerLow,
-      borderRadius: BorderRadius.circular(20),
-      child: Theme(
-        data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
-        child: ExpansionTile(
-          tilePadding: const EdgeInsets.symmetric(horizontal: 16),
-          childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
-          title: Row(
-            children: [
-              Flexible(
-                child: Text(entry.term,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                        fontSize: 15, fontWeight: FontWeight.w600)),
-              ),
-              const SizedBox(width: 8),
-              Text(entry.category,
-                  style:
-                      TextStyle(fontSize: 11, color: scheme.onSurfaceVariant)),
-            ],
-          ),
-          children: [
-            Align(
-              alignment: Alignment.centerLeft,
-              child: Text(entry.explanation,
-                  style: TextStyle(
-                      fontSize: 13,
-                      height: 1.55,
-                      color: scheme.onSurfaceVariant)),
+    final scheme = context.colorScheme;
+    final entry = widget.entry;
+    return p.Card(
+      onPressed: () => setState(() => _expanded = !_expanded),
+      radius: p.AppCorner.lg,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          p.ListRow(
+            padding: EdgeInsets.zero,
+            title: Text(entry.term,
+                overflow: TextOverflow.ellipsis,
+                style: p.AppTextStyle.subheadline
+                    .of(context, emphasized: true)
+                    .copyWith(color: scheme.onSurface)),
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(entry.category,
+                    style: p.AppTextStyle.caption2
+                        .of(context)
+                        .copyWith(color: scheme.onSurfaceVariant)),
+                const SizedBox(width: 6),
+                RotatedBox(
+                  quarterTurns: _expanded ? 2 : 0,
+                  child: p.GlyphIcon(p.Glyphs.chevronDown,
+                      size: 18, color: scheme.onSurfaceVariant),
+                ),
+              ],
             ),
-          ],
-        ),
+          ),
+          AnimatedSize(
+            duration: const Duration(milliseconds: 200),
+            curve: Curves.easeOutCubic,
+            alignment: Alignment.topCenter,
+            child: _expanded
+                ? Padding(
+                    padding: const EdgeInsets.only(top: 4, bottom: 4),
+                    child: Text(entry.explanation,
+                        style: p.AppTextStyle.footnote.of(context).copyWith(
+                            height: 1.55, color: scheme.onSurfaceVariant)),
+                  )
+                : const SizedBox(width: double.infinity),
+          ),
+        ],
       ),
     );
   }

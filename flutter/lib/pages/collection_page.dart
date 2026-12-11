@@ -1,10 +1,13 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' show Icons;
+import 'package:flutter/widgets.dart';
+import 'package:prism_ui/prism_ui.dart' as p;
 
 import '../app.dart';
 import '../prefs.dart';
 import '../data/database.dart';
 import '../data/models.dart';
 import '../widgets/document_card.dart';
+import '../widgets/prism_app_bar.dart';
 import 'reader_page.dart';
 
 /// 收藏与简记：收藏列表 + 简记列表（新建/编辑/删除）。
@@ -69,40 +72,36 @@ class _CollectionPageState extends State<CollectionPage> {
         TextEditingController(text: rawTitle == '未命名' ? '' : rawTitle);
     final contentController =
         TextEditingController(text: note?['content'] as String? ?? '');
-    final saved = await showModalBottomSheet<bool>(
+    final saved = await p.showSheet<bool>(
       context: context,
-      isScrollControlled: true,
-      builder: (context) => Padding(
-        padding: EdgeInsets.only(
-            left: 16,
-            right: 16,
-            top: 16,
-            bottom: MediaQuery.of(context).viewInsets.bottom + 16),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
+      builder: (sheetContext) => p.PrismScaffold(
+        bar: PrismPageBar.of(sheetContext,
+            title: note == null ? '新建简记' : '编辑简记'),
+        body: Builder(builder: (sheetContext) => ListView(
+          padding: EdgeInsets.fromLTRB(
+            16,
+            sheetContext.appBarInset + 12,
+            16,
+            24 + MediaQuery.viewInsetsOf(sheetContext).bottom,
+          ),
           children: [
-            TextField(
-                controller: titleController,
-                decoration: InputDecoration(
-                    hintText: '标题（可留空）',
-                    hintStyle: TextStyle(
-                        color: Theme.of(context)
-                            .colorScheme
-                            .onSurfaceVariant
-                            .withValues(alpha: 0.55),
-                        fontSize: 14))),
+            p.TextField(
+              controller: titleController,
+              decoration: const p.InputDecoration(hintText: '标题（可留空）'),
+            ),
             const SizedBox(height: 10),
-            TextField(
-                controller: contentController,
-                maxLines: 5,
-                decoration: const InputDecoration(hintText: '内容')),
+            p.TextField(
+              controller: contentController,
+              maxLines: 5,
+              decoration: const p.InputDecoration(hintText: '内容'),
+            ),
             const SizedBox(height: 12),
-            FilledButton(
-              onPressed: () => Navigator.of(context).pop(true),
+            p.FilledButton(
+              onPressed: () => Navigator.of(sheetContext).pop(true),
               child: const Text('保存'),
             ),
           ],
-        ),
+        )),
       ),
     );
     if (saved != true) return;
@@ -130,51 +129,44 @@ class _CollectionPageState extends State<CollectionPage> {
     _reload();
   }
 
-  /// 滑动删除的确认框：返回 true 才允许滑走并删除。
-  Future<bool> _confirmDeleteNote(Map<String, Object?> note) async {
-    final confirmed = await showDialog<bool>(
+  Future<bool> _confirmDelete([Map<String, Object?>? note]) async {
+    final title = (note?['title'] as String? ?? '').trim();
+    final confirmed = await p.showFloatingDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('删除简记'),
-        content: (note['title'] as String? ?? '').trim().isEmpty
-            ? const Text('确定删除这条简记？')
-            : Text('确定删除「${note['title']}」的简记？'),
+      child: p.AlertDialog(
+        title: '删除简记',
+        destructive: true,
         actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(dialogContext, false),
-              child: const Text('取消')),
-          FilledButton(
-              onPressed: () => Navigator.pop(dialogContext, true),
-              child: const Text('删除')),
+          p.TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('取消'),
+          ),
+          p.FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('删除'),
+          ),
         ],
+        child: Text(
+          title.isEmpty ? '确定删除这条简记？' : '确定删除「$title」的简记？',
+        ),
       ),
     );
-    if (confirmed == true) {
-      await _deleteNote(note);
+    return confirmed == true;
+  }
+
+  /// 滑动删除的确认框：返回 true 才允许滑走并删除。
+  Future<bool> _confirmDeleteNote(Map<String, Object?> note) async {
+    final confirmed = await _confirmDelete(note);
+    if (confirmed) {
+      await _deleteNote(note, confirmed: true);
       return true;
     }
     return false;
   }
 
-  Future<void> _deleteNote(Map<String, Object?> note) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('删除简记'),
-        content: Text((note['title'] as String? ?? '').isEmpty
-            ? '确定删除这条简记？'
-            : '确定删除「${note['title']}」？'),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: const Text('取消')),
-          FilledButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: const Text('删除')),
-        ],
-      ),
-    );
-    if (confirmed != true) return;
+  Future<void> _deleteNote(Map<String, Object?> note,
+      {bool confirmed = false}) async {
+    if (!confirmed && !await _confirmDelete(note)) return;
     final db = await _db.database;
     await db.update(
         'user_notes', {'deleted_at': DateTime.now().toIso8601String()},
@@ -184,115 +176,109 @@ class _CollectionPageState extends State<CollectionPage> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Scaffold(
-      body: SafeArea(
-        child: _loading
-            ? const Center(child: CircularProgressIndicator())
-            : ListView(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
-                children: [
-                  Text('收藏与简记',
-                      style: TextStyle(
-                          fontSize: 19,
-                          fontWeight: FontWeight.w700,
-                          color: scheme.onSurface)),
-                  const SizedBox(height: 4),
-                  Text('${_favorites.length} 条收藏 · ${_notes.length} 条简记',
-                      style: TextStyle(
-                          fontSize: 11, color: scheme.onSurfaceVariant)),
-                  const SizedBox(height: 12),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text('收藏',
-                          style: TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w600,
-                              color: scheme.onSurface)),
-                      TextButton.icon(
-                        onPressed: () => _editNote(),
-                        icon: const Icon(Icons.add, size: 18),
-                        label: const Text('新建简记'),
-                      ),
-                    ],
-                  ),
-                  if (_favorites.isEmpty)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                      child: Text('收藏的扫书会出现在这里',
-                          style: TextStyle(color: scheme.onSurfaceVariant)),
-                    )
-                  else
-                    ..._favorites.map((d) => Padding(
-                          padding: const EdgeInsets.only(bottom: 10),
-                          child: DocumentCard(
-                            document: d,
-                            onTap: () => Navigator.of(context).push(
-                              MaterialPageRoute(
-                                  builder: (_) => ReaderPage(documentId: d.id)),
+    final scheme = context.colorScheme;
+    return p.PrismScaffold(
+      bar: PrismPageBar.of(context, title: '收藏与简记'),
+      body: Builder(builder: (context) => _loading
+          ? const Center(child: p.ActivityIndicator.page())
+          : ListView(
+              padding: pageListPadding(context, dockInset: true),
+              children: [
+                Text('${_favorites.length} 条收藏 · ${_notes.length} 条简记',
+                    style: p.AppTextStyle.caption2
+                        .of(context)
+                        .copyWith(color: scheme.onSurfaceVariant)),
+                const SizedBox(height: 12),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text('收藏',
+                        style: p.AppTextStyle.headline
+                            .of(context, emphasized: true)
+                            .copyWith(color: scheme.onSurface)),
+                    p.FilledButton.icon(
+                      onPressed: () => _editNote(),
+                      icon: const Icon(Icons.add, size: 18),
+                      label: const Text('新建简记'),
+                    ),
+                  ],
+                ),
+                if (_favorites.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    child: Text('收藏的扫书会出现在这里',
+                        style: p.AppTextStyle.footnote
+                            .of(context)
+                            .copyWith(color: scheme.onSurfaceVariant)),
+                  )
+                else
+                  ..._favorites.map((d) => Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: DocumentCard(
+                          document: d,
+                          onTap: () => Navigator.of(context).push(
+                            p.CardPageRoute(
+                                builder: (_) => ReaderPage(documentId: d.id)),
+                          ),
+                        ),
+                      )),
+                const SizedBox(height: 8),
+                Text('简记',
+                    style: p.AppTextStyle.headline
+                        .of(context, emphasized: true)
+                        .copyWith(color: scheme.onSurface)),
+                if (_notes.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    child: Text('还没有简记',
+                        style: p.AppTextStyle.footnote
+                            .of(context)
+                            .copyWith(color: scheme.onSurfaceVariant)),
+                  )
+                else
+                  ..._notes.map((note) => Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: Dismissible(
+                          key: ValueKey('note-${note['id']}'),
+                          direction: DismissDirection.endToStart,
+                          // 先确认再滑走：onDismissed 是动画完成后
+                          // 才触发，在那里弹"确定删除？"会出现
+                          // "取消了但条目已经消失"的错觉。
+                          confirmDismiss: (_) => _confirmDeleteNote(note),
+                          onDismissed: (_) {},
+                          background: Container(
+                            alignment: Alignment.centerRight,
+                            padding: const EdgeInsets.only(right: 20),
+                            color: scheme.errorContainer,
+                            child: Icon(Icons.delete_outline,
+                                color: scheme.onErrorContainer),
+                          ),
+                          child: p.Card(
+                            radius: p.AppCorner.lg,
+                            onPressed: () => _editNote(note),
+                            padding: const EdgeInsets.symmetric(vertical: 4),
+                            child: p.ListRow(
+                              title: Text(
+                                  (note['title'] as String? ?? '').isEmpty
+                                      ? '（未命名）'
+                                      : note['title'] as String,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: (note['title'] as String? ?? '')
+                                          .isEmpty
+                                      ? p.AppTextStyle.body
+                                          .of(context)
+                                          .copyWith(color: scheme.onSurfaceVariant)
+                                      : null),
+                              subtitle: Text(note['content'] as String? ?? '',
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis),
                             ),
                           ),
-                        )),
-                  const SizedBox(height: 8),
-                  Text('简记',
-                      style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w600,
-                          color: scheme.onSurface)),
-                  if (_notes.isEmpty)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                      child: Text('还没有简记',
-                          style: TextStyle(color: scheme.onSurfaceVariant)),
-                    )
-                  else
-                    ..._notes.map((note) => Padding(
-                          padding: const EdgeInsets.only(bottom: 8),
-                          child: Dismissible(
-                            key: ValueKey('note-${note['id']}'),
-                            direction: DismissDirection.endToStart,
-                            // 先确认再滑走：onDismissed 是动画完成后
-                            // 才触发，在那里弹"确定删除？"会出现
-                            // "取消了但条目已经消失"的错觉。
-                            confirmDismiss: (_) => _confirmDeleteNote(note),
-                            onDismissed: (_) {},
-                            background: Container(
-                              alignment: Alignment.centerRight,
-                              padding: const EdgeInsets.only(right: 20),
-                              color: scheme.errorContainer,
-                              child: Icon(Icons.delete_outline,
-                                  color: scheme.onErrorContainer),
-                            ),
-                            child: Material(
-                              color: scheme.surfaceContainerLow,
-                              borderRadius: BorderRadius.circular(20),
-                              child: ListTile(
-                                shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(20)),
-                                title: Text(
-                                    (note['title'] as String? ?? '')
-                                            .isEmpty
-                                        ? '（未命名）'
-                                        : note['title'] as String,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: (note['title'] as String? ?? '')
-                                            .isEmpty
-                                        ? TextStyle(
-                                            color: scheme.onSurfaceVariant)
-                                        : null),
-                                subtitle: Text(note['content'] as String? ?? '',
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis),
-                                onTap: () => _editNote(note),
-                              ),
-                            ),
-                          ),
-                        )),
-                ],
-              ),
-      ),
+                        ),
+                      )),
+              ],
+            )),
     );
   }
 }

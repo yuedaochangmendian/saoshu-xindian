@@ -1,20 +1,26 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' show Icons;
+import 'package:flutter/widgets.dart';
+import 'package:prism_ui/prism_ui.dart' as p;
 
 /// 全屏大图浏览（对齐 TiebaLite 图集体验）：左右滑动 + 双指缩放，
 /// 点击任意处关闭，多图显示页码。
 class PhotoViewerPage extends StatefulWidget {
   final List<String> urls;
   final int initialIndex;
-  const PhotoViewerPage(
-      {super.key, required this.urls, required this.initialIndex});
+  const PhotoViewerPage({
+    super.key,
+    required this.urls,
+    required this.initialIndex,
+  });
 
   @override
   State<PhotoViewerPage> createState() => _PhotoViewerPageState();
 }
 
 class _PhotoViewerPageState extends State<PhotoViewerPage> {
-  late final PageController _controller =
-      PageController(initialPage: widget.initialIndex);
+  late final PageController _controller = PageController(
+    initialPage: widget.initialIndex,
+  );
   late int _index = widget.initialIndex;
 
   @override
@@ -25,9 +31,10 @@ class _PhotoViewerPageState extends State<PhotoViewerPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.black,
-      body: Stack(
+    return p.Surface(
+      color: const Color(0xFF000000),
+      textStyle: const TextStyle(color: Color(0xFFFFFFFF)),
+      child: Stack(
         children: [
           Positioned.fill(
             child: GestureDetector(
@@ -40,12 +47,17 @@ class _PhotoViewerPageState extends State<PhotoViewerPage> {
                   minScale: 0.5,
                   maxScale: 4,
                   child: Center(
-                    child: Image.network(widget.urls[i],
-                        fit: BoxFit.contain,
-                        errorBuilder: (context, error, stack) => const Text(
-                            '图片加载失败',
-                            style: TextStyle(
-                                color: Colors.white54, fontSize: 13))),
+                    child: Image.network(
+                      widget.urls[i],
+                      fit: BoxFit.contain,
+                      errorBuilder: (context, error, stack) => const Text(
+                        '图片加载失败',
+                        style: TextStyle(
+                          color: Color(0x8CFFFFFF),
+                          fontSize: 13,
+                        ),
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -57,17 +69,20 @@ class _PhotoViewerPageState extends State<PhotoViewerPage> {
               left: 0,
               right: 0,
               child: Center(
-                child: Text('${_index + 1}/${widget.urls.length}',
-                    style: const TextStyle(color: Colors.white70)),
+                child: Text(
+                  '${_index + 1}/${widget.urls.length}',
+                  style: const TextStyle(color: Color(0xB3FFFFFF)),
+                ),
               ),
             ),
           Positioned(
             top: MediaQuery.of(context).padding.top + 4,
             right: 8,
-            child: IconButton(
-                onPressed: () => Navigator.of(context).pop(),
-                icon: const Icon(Icons.close_rounded,
-                    color: Colors.white70)),
+            child: p.IconButton(
+              onPressed: () => Navigator.of(context).pop(),
+              icon: Icon(Icons.close, color: Color(0xB3FFFFFF)),
+              tooltip: '关闭',
+            ),
           ),
         ],
       ),

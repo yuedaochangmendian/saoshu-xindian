@@ -1,9 +1,12 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' show Icons;
+import 'package:flutter/widgets.dart';
+import 'package:prism_ui/prism_ui.dart' as p;
 import 'package:webview_flutter/webview_flutter.dart';
 
 import '../services/system_bridge.dart';
+import '../widgets/prism_app_bar.dart';
 
 /// 贴吧网页登录：内嵌 wappass 百度登录页（支持验证码/扫码/账密），
 /// 登录成功后从 cookie 拦截 BDUSS 与 STOKEN 返回（参考 TiebaLite LoginPage）。
@@ -28,13 +31,12 @@ class _TiebaLoginPageState extends State<TiebaLoginPage> {
     super.initState();
     _controller = WebViewController()
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
-      ..setNavigationDelegate(NavigationDelegate(
-        onPageFinished: (_) => _checkCookies(),
-      ))
+      ..setNavigationDelegate(
+        NavigationDelegate(onPageFinished: (_) => _checkCookies()),
+      )
       ..loadRequest(Uri.parse(_loginUrl));
     // 登录跳转可能不触发 onPageFinished，轮询兜底。
-    _poll = Timer.periodic(
-        const Duration(seconds: 2), (_) => _checkCookies());
+    _poll = Timer.periodic(const Duration(seconds: 2), (_) => _checkCookies());
   }
 
   @override
@@ -50,7 +52,8 @@ class _TiebaLoginPageState extends State<TiebaLoginPage> {
   Future<void> _checkCookies() async {
     if (_checked) return;
     final cookie = await SystemBridge.getTiebaCookies(
-        'https://tieba.baidu.com/');
+      'https://tieba.baidu.com/',
+    );
     if (cookie == null || _checked) return;
     final bduss = cookieValueOf(cookie, 'BDUSS');
     if (bduss == null || bduss.isEmpty) return;
@@ -67,15 +70,16 @@ class _TiebaLoginPageState extends State<TiebaLoginPage> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Scaffold(
-      appBar: AppBar(
-        leading: const BackButton(),
-        title: const Text('贴吧登录', style: TextStyle(fontSize: 16)),
+    final scheme = context.colorScheme;
+    return p.PrismScaffold(
+      bar: PrismPageBar.of(
+        context,
+        title: '贴吧登录',
+        leading: PrismPageBar.backButton(context),
         actions: [
-          IconButton(
+          p.IconButton(
             onPressed: () => _controller.reload(),
-            icon: const Icon(Icons.refresh_rounded),
+            icon: Icon(Icons.refresh, size: 20),
             tooltip: '刷新',
           ),
         ],
@@ -84,8 +88,12 @@ class _TiebaLoginPageState extends State<TiebaLoginPage> {
         children: [
           Padding(
             padding: const EdgeInsets.all(10),
-            child: Text('在网页中使用验证码 / 扫码 / 账号密码登录，成功后自动返回应用。',
-                style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant)),
+            child: Text(
+              '在网页中使用验证码 / 扫码 / 账号密码登录，成功后自动返回应用。',
+              style: p.AppTextStyle.caption2
+                  .of(context)
+                  .copyWith(color: scheme.onSurfaceVariant),
+            ),
           ),
           Expanded(child: WebViewWidget(controller: _controller)),
         ],
