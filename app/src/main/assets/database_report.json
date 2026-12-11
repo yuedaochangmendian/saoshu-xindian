@@ -1,20 +1,20 @@
 {
   "database": "E:\\hu\\work\\app\\app\\src\\main\\assets\\saoshu.db",
-  "bytes": 355377152,
+  "bytes": 354193408,
   "integrity": "ok",
   "source": "扫书宝典 3.10.250109；yy小说吧/哀伤雪刃吧提取；优书网；BookSift",
-  "data_cutoff": "2026-10-23",
-  "documents": 128681,
-  "books": 76689,
-  "source_rows": 152203,
+  "data_cutoff": "2026-12-11",
+  "documents": 127261,
+  "books": 75943,
+  "source_rows": 152689,
   "extract_metadata": 2042,
   "categories": {
-    "书评": 31398,
-    "扫书": 52540,
-    "排雷": 34163,
-    "推书": 10228,
-    "求书": 287,
-    "讨论": 65
+    "扫书": 51307,
+    "排雷": 33960,
+    "书评": 31396,
+    "推书": 10260,
+    "求书": 274,
+    "讨论": 64
   },
   "xlsx_merge": {
     "rows_read": 1032,
@@ -67,5 +67,25 @@
     "asset_container": "gzip (zlib raw stream was early versions; Flutter _copyFromAssets now detects both)",
     "final_gz_bytes": 130638988,
     "sha1": "c33c566d3ec59d066ce1f4c040a72db60073de48"
+  },
+  "tieba_network_import": {
+    "date": "2026-12-11",
+    "source": "forumThreads_yy小说吧.xlsx / forumThreads_哀伤雪刃.xlsx",
+    "threads_scanned": 555,
+    "imported": 486,
+    "skipped_too_short": 11,
+    "skipped_qiushu": 47,
+    "skipped_existing_tid": 11,
+    "categories": {
+      "排雷": 219,
+      "扫书": 205,
+      "推书": 62
+    }
+  },
+  "dedupe_20261211": {
+    "similarity_threshold": 0.995,
+    "duplicate_groups": 1859,
+    "removed_documents": 1906,
+    "strategy": "正文近重复合并来源，保留 source_count/字数/时间最优者"
   }
 }

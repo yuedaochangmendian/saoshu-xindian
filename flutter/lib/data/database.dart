@@ -21,7 +21,7 @@ class AppDatabase {
   AppDatabase._();
   static final AppDatabase instance = AppDatabase._();
 
-  static const int dbAssetVersion = 18;
+  static const int dbAssetVersion = 19;
 
   Database? _db;
   final List<void Function(String)> _statusListeners = [];
