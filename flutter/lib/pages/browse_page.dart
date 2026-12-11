@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart' show Icons;
 import 'package:flutter/widgets.dart';
 import 'package:prism_ui/icons/icons.dart' as p;
 import 'package:prism_ui/prism_ui.dart' as p;
@@ -8,6 +7,7 @@ import '../data/database.dart';
 import '../data/models.dart';
 import '../widgets/document_card.dart';
 import '../widgets/prism_app_bar.dart';
+import '../widgets/app_glyphs.dart';
 import 'reader_page.dart';
 
 /// 分类浏览：按帖子类型过滤，列表无限下滑分页加载。
@@ -424,7 +424,7 @@ class _BrowseSectionState extends State<BrowseSection> {
                 final picked = await _pickMonth();
                 if (picked != null) _setMonth(picked);
               },
-              icon: Icon(Icons.calendar_month_rounded,
+              icon: p.GlyphIcon(AppGlyphs.calendar,
                   size: 18,
                   color: _monthFilter != null
                       ? scheme.primary
@@ -466,7 +466,7 @@ class _BrowseSectionState extends State<BrowseSection> {
           const SizedBox(height: 8),
           Row(
             children: [
-              Icon(Icons.filter_alt_rounded,
+              p.GlyphIcon(AppGlyphs.filter,
                   size: 14, color: scheme.primary),
               const SizedBox(width: 6),
               Expanded(

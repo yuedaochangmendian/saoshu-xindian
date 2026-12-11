@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart' show Icons;
 import 'package:flutter/widgets.dart';
+import 'package:prism_ui/icons/icons.dart' as p;
 import 'package:prism_ui/prism_ui.dart' as p;
 
 import '../app.dart';
@@ -8,6 +8,7 @@ import '../data/database.dart';
 import '../data/models.dart';
 import '../widgets/document_card.dart';
 import '../widgets/prism_app_bar.dart';
+import '../widgets/app_glyphs.dart';
 import 'reader_page.dart';
 
 /// 收藏与简记：收藏列表 + 简记列表（新建/编辑/删除）。
@@ -154,16 +155,6 @@ class _CollectionPageState extends State<CollectionPage> {
     return confirmed == true;
   }
 
-  /// 滑动删除的确认框：返回 true 才允许滑走并删除。
-  Future<bool> _confirmDeleteNote(Map<String, Object?> note) async {
-    final confirmed = await _confirmDelete(note);
-    if (confirmed) {
-      await _deleteNote(note, confirmed: true);
-      return true;
-    }
-    return false;
-  }
-
   Future<void> _deleteNote(Map<String, Object?> note,
       {bool confirmed = false}) async {
     if (!confirmed && !await _confirmDelete(note)) return;
@@ -198,7 +189,7 @@ class _CollectionPageState extends State<CollectionPage> {
                             .copyWith(color: scheme.onSurface)),
                     p.FilledButton.icon(
                       onPressed: () => _editNote(),
-                      icon: const Icon(Icons.add, size: 18),
+                      icon: const p.GlyphIcon(AppGlyphs.add, size: 18),
                       label: const Text('新建简记'),
                     ),
                   ],
@@ -238,21 +229,24 @@ class _CollectionPageState extends State<CollectionPage> {
                 else
                   ..._notes.map((note) => Padding(
                         padding: const EdgeInsets.only(bottom: 8),
-                        child: Dismissible(
+                        // prism 无 Dismissible 同类；用 iOS 式长按上下文菜单
+                        // （ContextMenuRegion + PopupMenuItem）承载删除，
+                        // 确认弹窗逻辑不变。
+                        child: p.ContextMenuRegion(
                           key: ValueKey('note-${note['id']}'),
-                          direction: DismissDirection.endToStart,
-                          // 先确认再滑走：onDismissed 是动画完成后
-                          // 才触发，在那里弹"确定删除？"会出现
-                          // "取消了但条目已经消失"的错觉。
-                          confirmDismiss: (_) => _confirmDeleteNote(note),
-                          onDismissed: (_) {},
-                          background: Container(
-                            alignment: Alignment.centerRight,
-                            padding: const EdgeInsets.only(right: 20),
-                            color: scheme.errorContainer,
-                            child: Icon(Icons.delete_outline,
-                                color: scheme.onErrorContainer),
-                          ),
+                          menuItems: [
+                            p.PopupMenuItem(
+                              label: '编辑简记',
+                              glyph: p.Glyphs.paste,
+                              onPressed: () => _editNote(note),
+                            ),
+                            p.PopupMenuItem(
+                              label: '删除简记',
+                              glyph: AppGlyphs.trash,
+                              danger: true,
+                              onPressed: () => _deleteNote(note),
+                            ),
+                          ],
                           child: p.Card(
                             radius: p.AppCorner.lg,
                             onPressed: () => _editNote(note),
@@ -273,6 +267,12 @@ class _CollectionPageState extends State<CollectionPage> {
                               subtitle: Text(note['content'] as String? ?? '',
                                   maxLines: 2,
                                   overflow: TextOverflow.ellipsis),
+                              trailing: p.IconButton(
+                                icon: p.GlyphIcon(AppGlyphs.trash,
+                                    size: 18, color: scheme.error),
+                                tooltip: '删除简记',
+                                onPressed: () => _deleteNote(note),
+                              ),
                             ),
                           ),
                         ),

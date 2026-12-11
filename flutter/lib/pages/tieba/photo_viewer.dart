@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart' show Icons;
 import 'package:flutter/widgets.dart';
+import 'package:prism_ui/icons/icons.dart' as p;
 import 'package:prism_ui/prism_ui.dart' as p;
 
 /// 全屏大图浏览（对齐 TiebaLite 图集体验）：左右滑动 + 双指缩放，
@@ -80,7 +80,7 @@ class _PhotoViewerPageState extends State<PhotoViewerPage> {
             right: 8,
             child: p.IconButton(
               onPressed: () => Navigator.of(context).pop(),
-              icon: Icon(Icons.close, color: Color(0xB3FFFFFF)),
+              icon: const p.GlyphIcon(p.Glyphs.close, color: Color(0xB3FFFFFF)),
               tooltip: '关闭',
             ),
           ),

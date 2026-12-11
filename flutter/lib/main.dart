@@ -104,9 +104,7 @@ class _SaoshuAppState extends State<SaoshuApp> {
         liquidGlass: p.LiquidGlassQuality.standard,
         localizationsDelegates: const [
           ZhUiLocalizations.delegate,
-          GlobalMaterialLocalizations.delegate,
           GlobalWidgetsLocalizations.delegate,
-          GlobalCupertinoLocalizations.delegate,
         ],
         supportedLocales: const [Locale('zh', 'CN'), Locale('en', 'US')],
         builder: (context, child) {

@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart' show Icons;
 import 'package:flutter/widgets.dart';
+import 'package:prism_ui/icons/icons.dart' as p;
 import 'package:prism_ui/prism_ui.dart' as p;
 
 import '../../app.dart';
@@ -14,6 +14,7 @@ import '../../widgets/tieba_rich_text.dart';
 import '../reader_page.dart';
 import '../tieba_login_page.dart';
 import 'thread_page.dart';
+import '../../widgets/app_glyphs.dart';
 
 /// 网络浏览主页（TiebaLite 式）：吧主题列表分页浏览 → 点进帖子页
 /// （浏览与导入都在帖子页完成），另保留登录/退出与导入历史。
@@ -305,8 +306,8 @@ class _TiebaForumPageState extends State<TiebaForumPage> {
                       style: p.AppTextStyle.caption2.of(context),
                     ),
                     trailing: p.IconButton(
-                      icon: Icon(
-                        Icons.delete_outline,
+                      icon: p.GlyphIcon(
+                        AppGlyphs.trash,
                         size: 20,
                         color: scheme.error,
                       ),
@@ -367,14 +368,14 @@ class _TiebaForumPageState extends State<TiebaForumPage> {
         actions: [
           p.IconButton(
             onPressed: loggedIn ? _logout : _showLoginDialog,
-            icon: Icon(loggedIn ? Icons.logout : Icons.login, size: 20),
+            icon: p.GlyphIcon(loggedIn ? AppGlyphs.logout : AppGlyphs.login, size: 20),
             tooltip: loggedIn
                 ? (account.isEmpty ? '退出登录' : '已登录：$account（点击退出）')
                 : '贴吧登录',
           ),
           p.IconButton(
             onPressed: _showHistory,
-            icon: Icon(Icons.history, size: 20),
+            icon: const p.GlyphIcon(AppGlyphs.history, size: 20),
             tooltip: '导入历史',
           ),
         ],

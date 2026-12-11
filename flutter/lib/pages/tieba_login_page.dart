@@ -1,12 +1,13 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart' show Icons;
 import 'package:flutter/widgets.dart';
+import 'package:prism_ui/icons/icons.dart' as p;
 import 'package:prism_ui/prism_ui.dart' as p;
 import 'package:webview_flutter/webview_flutter.dart';
 
 import '../services/system_bridge.dart';
 import '../widgets/prism_app_bar.dart';
+import '../widgets/app_glyphs.dart';
 
 /// 贴吧网页登录：内嵌 wappass 百度登录页（支持验证码/扫码/账密），
 /// 登录成功后从 cookie 拦截 BDUSS 与 STOKEN 返回（参考 TiebaLite LoginPage）。
@@ -79,7 +80,7 @@ class _TiebaLoginPageState extends State<TiebaLoginPage> {
         actions: [
           p.IconButton(
             onPressed: () => _controller.reload(),
-            icon: Icon(Icons.refresh, size: 20),
+            icon: const p.GlyphIcon(AppGlyphs.refresh, size: 20),
             tooltip: '刷新',
           ),
         ],

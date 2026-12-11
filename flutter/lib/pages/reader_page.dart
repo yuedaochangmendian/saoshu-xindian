@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart' show Icons;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
+import 'package:prism_ui/icons/icons.dart' as p;
 import 'package:prism_ui/prism_ui.dart' as p;
 
 import '../app.dart';
@@ -9,6 +9,7 @@ import '../data/models.dart';
 import '../services/system_bridge.dart';
 import '../widgets/category_style.dart';
 import '../widgets/prism_app_bar.dart';
+import '../widgets/app_glyphs.dart';
 import '../widgets/tieba_rich_text.dart';
 
 /// 正文详情：主色容器头卡 + 操作行 + 正文 + 上一篇/下一篇。
@@ -96,8 +97,8 @@ class _ReaderPageState extends State<ReaderPage> {
           if (document != null)
             p.IconButton(
               onPressed: _toggleFavorite,
-              icon: Icon(
-                favorite ? Icons.star : Icons.star_border,
+              icon: p.GlyphIcon(
+                favorite ? AppGlyphs.starFilled : AppGlyphs.star,
                 color: scheme.primary,
               ),
               tooltip: '收藏',
@@ -105,7 +106,7 @@ class _ReaderPageState extends State<ReaderPage> {
           if (document != null)
             p.IconButton(
               onPressed: _copyContent,
-              icon: const Icon(Icons.copy_rounded),
+              icon: const p.GlyphIcon(p.Glyphs.copy),
               tooltip: '复制正文',
             ),
         ],
@@ -173,7 +174,7 @@ class _ReaderPageState extends State<ReaderPage> {
                   children: [
                     Expanded(
                       child: _ActionButton(
-                        icon: favorite ? Icons.star : Icons.star_border,
+                        icon: favorite ? AppGlyphs.starFilled : AppGlyphs.star,
                         label: favorite ? '已收藏' : '收藏',
                         onTap: _toggleFavorite,
                       ),
@@ -181,7 +182,7 @@ class _ReaderPageState extends State<ReaderPage> {
                     const SizedBox(width: 10),
                     Expanded(
                       child: _ActionButton(
-                        icon: Icons.copy_rounded,
+                        icon: p.Glyphs.copy,
                         label: '复制正文',
                         onTap: _copyContent,
                       ),
@@ -193,7 +194,7 @@ class _ReaderPageState extends State<ReaderPage> {
                       const SizedBox(width: 10),
                       Expanded(
                         child: _ActionButton(
-                          icon: Icons.open_in_new_rounded,
+                          icon: AppGlyphs.openInNew,
                           label: '打开原帖',
                           onTap: () => SystemBridge.openUrl(document.sourceUrl),
                         ),
@@ -240,7 +241,7 @@ class _ReaderPageState extends State<ReaderPage> {
 }
 
 class _ActionButton extends StatelessWidget {
-  final IconData icon;
+  final p.Glyph icon;
   final String label;
   final VoidCallback onTap;
   const _ActionButton({
@@ -259,7 +260,7 @@ class _ActionButton extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(icon, size: 18, color: scheme.primary),
+          p.GlyphIcon(icon, size: 18, color: scheme.primary),
           const SizedBox(width: 6),
           Text(
             label,

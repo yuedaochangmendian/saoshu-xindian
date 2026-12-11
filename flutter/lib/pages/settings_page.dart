@@ -1,7 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:flutter/material.dart' show Icons;
 import 'package:flutter/widgets.dart';
 import 'package:prism_ui/icons/icons.dart' as p;
 import 'package:prism_ui/prism_ui.dart' as p;
@@ -15,6 +14,7 @@ import '../services/webdav_client.dart';
 import '../data/database.dart';
 import '../theme.dart';
 import '../widgets/prism_app_bar.dart';
+import '../widgets/app_glyphs.dart';
 
 /// 数据页：主题选择、底栏磨砂、点击震动、统计与关于。
 ///
@@ -437,7 +437,7 @@ class _BackupSectionState extends State<_BackupSection> {
                   onPressed: () => Navigator.of(sheetContext).pop(file),
                   padding: const EdgeInsets.symmetric(vertical: 6),
                   child: p.ListRow(
-                    leading: const Icon(Icons.restore_rounded),
+                    leading: const p.GlyphIcon(AppGlyphs.restore),
                     title: Text(
                       file.uri.pathSegments.last,
                       style: p.AppTextStyle.subheadline.of(sheetContext),
@@ -576,7 +576,7 @@ class _BackupSectionState extends State<_BackupSection> {
                           Navigator.of(sheetContext).pop(entry.name),
                       padding: const EdgeInsets.symmetric(vertical: 6),
                       child: p.ListRow(
-                        leading: const Icon(Icons.cloud_rounded),
+                        leading: const p.GlyphIcon(AppGlyphs.cloud),
                         title: Text(
                           entry.name,
                           style: p.AppTextStyle.subheadline.of(sheetContext),
@@ -636,7 +636,7 @@ class _BackupSectionState extends State<_BackupSection> {
             children: [
               Expanded(
                 child: _MiniAction(
-                  icon: Icons.save_rounded,
+                  icon: AppGlyphs.download,
                   label: '备份到本机',
                   onTap: _busy ? null : _localBackup,
                 ),
@@ -644,7 +644,7 @@ class _BackupSectionState extends State<_BackupSection> {
               const SizedBox(width: 10),
               Expanded(
                 child: _MiniAction(
-                  icon: Icons.restore_rounded,
+                  icon: AppGlyphs.restore,
                   label: '从本机恢复',
                   onTap: _busy ? null : _localRestore,
                 ),
@@ -663,7 +663,7 @@ class _BackupSectionState extends State<_BackupSection> {
             children: [
               Expanded(
                 child: _MiniAction(
-                  icon: Icons.cloud_upload_rounded,
+                  icon: AppGlyphs.cloudUpload,
                   label: '上传备份',
                   onTap: _busy ? null : () => _webdavFlow(restore: false),
                 ),
@@ -671,7 +671,7 @@ class _BackupSectionState extends State<_BackupSection> {
               const SizedBox(width: 10),
               Expanded(
                 child: _MiniAction(
-                  icon: Icons.cloud_download_rounded,
+                  icon: AppGlyphs.cloudDownload,
                   label: '恢复云端备份',
                   onTap: _busy ? null : () => _webdavFlow(restore: true),
                 ),
@@ -861,7 +861,7 @@ class _UpdateSectionState extends State<_UpdateSection> {
                 onPressed: _checking ? null : _check,
                 icon: _checking
                     ? const p.ActivityIndicator(size: 14)
-                    : const Icon(Icons.system_update_rounded, size: 18),
+                    : const p.GlyphIcon(AppGlyphs.systemUpdate, size: 18),
                 label: const Text('检查更新'),
               ),
             ],
@@ -878,7 +878,7 @@ class _UpdateSectionState extends State<_UpdateSection> {
                       );
                       SystemBridge.openUrl(url);
                     },
-              icon: const Icon(Icons.download_rounded, size: 18),
+              icon: const p.GlyphIcon(AppGlyphs.download, size: 18),
               label: const Text('下载新版本 APK'),
             ),
           ],
@@ -914,7 +914,7 @@ class _UpdateSectionState extends State<_UpdateSection> {
 
 /// 备份区块内的小按钮。
 class _MiniAction extends StatelessWidget {
-  final IconData icon;
+  final p.Glyph icon;
   final String label;
   final VoidCallback? onTap;
   const _MiniAction({
@@ -933,7 +933,7 @@ class _MiniAction extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(icon, size: 18, color: scheme.primary),
+          p.GlyphIcon(icon, size: 18, color: scheme.primary),
           const SizedBox(width: 6),
           Text(
             label,
@@ -1135,7 +1135,7 @@ class _IconSectionState extends State<_IconSection> {
             children: [
               Expanded(
                 child: _MiniAction(
-                  icon: Icons.add_photo_alternate_rounded,
+                  icon: AppGlyphs.imageAdd,
                   label: '从本地导入',
                   onTap: _busy ? null : _importFromLocal,
                 ),

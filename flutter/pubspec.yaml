@@ -27,7 +27,7 @@ dev_dependencies:
   flutter_lints: ^5.0.0
 
 flutter:
-  uses-material-design: true
+  uses-material-design: false
   assets:
     - assets/saoshu.db.gz
     - assets/glossary_terms.json

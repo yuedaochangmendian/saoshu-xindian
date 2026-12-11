@@ -1,55 +1,57 @@
 import 'dart:ui' show Brightness, Color;
 
-import 'package:flutter/material.dart' show Colors, Icons;
-import 'package:flutter/widgets.dart' show BuildContext, IconData;
+import 'package:flutter/widgets.dart' show BuildContext;
+import 'package:prism_ui/icons/icons.dart';
 import 'package:prism_ui/prism_ui.dart' as p;
+
+import 'app_glyphs.dart';
 
 /// 分类「贴纸」样式的唯一来源：每种帖子类型一个配色对 + 图标，
 /// 卡片徽章与详情页头卡染色都从这里取，保证全应用色调统一。
 class CategoryStyle {
   final Color container;
   final Color onContainer;
-  final IconData icon;
+  final Glyph icon;
   const CategoryStyle(this.container, this.onContainer, this.icon);
 }
 
 const _fallback = CategoryStyle(
   Color(0xFFECEFF1),
   Color(0xFF37474F),
-  Icons.bookmark_rounded,
+  AppGlyphs.bookmark,
 );
 
 const categoryStyles = <String, CategoryStyle>{
   '扫书': CategoryStyle(
     Color(0xFFFFECB3),
     Color(0xFF7A5C00),
-    Icons.auto_stories_rounded,
+    AppGlyphs.bookOpen,
   ),
   '推书': CategoryStyle(
     Color(0xFFC8E6C9),
     Color(0xFF1C5E20),
-    Icons.recommend_rounded,
+    AppGlyphs.thumbUp,
   ),
   '排雷': CategoryStyle(
     Color(0xFFFFCDD2),
     Color(0xFF8C1D18),
-    Icons.warning_amber_rounded,
+    AppGlyphs.warning,
   ),
   '书评': CategoryStyle(
     Color(0xFFC5CAE9),
     Color(0xFF1A2B8C),
-    Icons.rate_review_rounded,
+    AppGlyphs.review,
   ),
   '讨论': CategoryStyle(
     Color(0xFFE1BEE7),
     Color(0xFF541B6D),
-    Icons.forum_rounded,
+    AppGlyphs.forum,
   ),
-  '求书': CategoryStyle(Color(0xFFFFE0B2), Color(0xFF8A5000), Icons.help_rounded),
+  '求书': CategoryStyle(Color(0xFFFFE0B2), Color(0xFF8A5000), AppGlyphs.question),
   '卷首': CategoryStyle(
     Color(0xFFD7E3E8),
     Color(0xFF26343B),
-    Icons.bookmark_rounded,
+    AppGlyphs.bookmark,
   ),
 };
 
@@ -75,8 +77,8 @@ CategoryHeaderColors categoryHeaderOf(BuildContext context, String category) {
   if (dark) {
     return CategoryHeaderColors(
       background: style.container.withValues(alpha: 0.16),
-      text: Color.lerp(style.container, Colors.white, 0.80)!,
-      subText: Color.lerp(style.container, Colors.white, 0.60)!,
+      text: Color.lerp(style.container, const Color(0xFFFFFFFF), 0.80)!,
+      subText: Color.lerp(style.container, const Color(0xFFFFFFFF), 0.60)!,
     );
   }
   return CategoryHeaderColors(

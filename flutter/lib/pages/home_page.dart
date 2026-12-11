@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart' show Icons;
 import 'package:flutter/widgets.dart';
 import 'package:prism_ui/icons/icons.dart' as p;
 import 'package:prism_ui/prism_ui.dart' as p;
@@ -8,6 +7,7 @@ import '../data/database.dart';
 import '../services/system_bridge.dart';
 import '../widgets/category_style.dart';
 import '../widgets/prism_app_bar.dart';
+import '../widgets/app_glyphs.dart';
 import 'search_page.dart';
 
 class HomePage extends StatefulWidget {
@@ -19,7 +19,7 @@ class HomePage extends StatefulWidget {
 
 /// 功能入口卡片：图标 + 标题 + 说明，点击进入对应页面。
 class _ActionCard extends StatelessWidget {
-  final IconData icon;
+  final p.Glyph icon;
   final Color iconColor;
   final String title;
   final String desc;
@@ -49,7 +49,7 @@ class _ActionCard extends StatelessWidget {
             child: SizedBox.square(
               dimension: 40,
               child: Center(
-                child: Icon(icon, size: 22, color: iconColor),
+                child: p.GlyphIcon(icon, size: 22, color: iconColor),
               ),
             ),
           ),
@@ -104,7 +104,7 @@ class _CategoryTile extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.center,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(style.icon, size: 20, color: style.onContainer),
+          p.GlyphIcon(style.icon, size: 20, color: style.onContainer),
           const SizedBox(height: 4),
           Text(name,
               style: p.AppTextStyle.subheadline
@@ -304,14 +304,14 @@ class _HomePageState extends State<HomePage> {
               childAspectRatio: 2.1,
               children: [
                 _ActionCard(
-                  icon: Icons.public_rounded,
+                  icon: AppGlyphs.globe,
                   iconColor: const Color(0xFF4477E0),
                   title: '网络浏览',
                   desc: '贴吧抓取导入',
                   onTap: () => _gotoTab(2),
                 ),
                 _ActionCard(
-                  icon: Icons.menu_book_rounded,
+                  icon: AppGlyphs.dictionary,
                   iconColor: const Color(0xFF7E57C2),
                   title: '名词解释',
                   desc: '扫书黑话词典',
@@ -321,14 +321,14 @@ class _HomePageState extends State<HomePage> {
                   },
                 ),
                 _ActionCard(
-                  icon: Icons.star_rounded,
+                  icon: AppGlyphs.star,
                   iconColor: const Color(0xFFA66A2E),
                   title: '收藏与简记',
                   desc: '星标与笔记',
                   onTap: () => _gotoTab(3),
                 ),
                 _ActionCard(
-                  icon: Icons.backup_rounded,
+                  icon: AppGlyphs.database,
                   iconColor: const Color(0xFF009688),
                   title: '数据与设置',
                   desc: '备份 · 主题 · 更新',

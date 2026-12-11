@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart' show Icons;
 import 'package:flutter/widgets.dart';
+import 'package:prism_ui/icons/icons.dart' as p;
 import 'package:prism_ui/prism_ui.dart' as p;
 
 import '../../data/database.dart';
@@ -11,6 +11,7 @@ import '../../widgets/prism_app_bar.dart';
 import '../../widgets/tieba_rich_text.dart';
 import 'photo_viewer.dart';
 import 'user_page.dart';
+import '../../widgets/app_glyphs.dart';
 
 /// 贴吧帖子页：TiebaLite 式楼层流——按页拉取（302001 分页）、楼中楼
 /// 展开分页（302002）、图片大图、点击头像/作者查资料，并可一键导入
@@ -436,8 +437,8 @@ class _TiebaThreadPageState extends State<TiebaThreadPage> {
                     Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(
-                          Icons.thumb_up_alt_rounded,
+                        p.GlyphIcon(
+                          AppGlyphs.thumbUp,
                           size: 13,
                           color: scheme.primary,
                         ),
@@ -532,8 +533,8 @@ class _TiebaThreadPageState extends State<TiebaThreadPage> {
             onPressed: _importing || _imported ? null : _showFloorPicker,
             icon: _importing
                 ? p.ActivityIndicator(size: 18)
-                : Icon(
-                    _imported ? Icons.check_circle : Icons.download,
+                : p.GlyphIcon(
+                    _imported ? AppGlyphs.checkCircle : AppGlyphs.download,
                     size: 20,
                     color: _imported ? scheme.primary : null,
                   ),
@@ -542,7 +543,7 @@ class _TiebaThreadPageState extends State<TiebaThreadPage> {
             tooltip: '打开原帖',
             onPressed: () =>
                 SystemBridge.openUrl('https://tieba.baidu.com/p/${widget.tid}'),
-            icon: const Icon(Icons.open_in_new, size: 20),
+            icon: const p.GlyphIcon(AppGlyphs.openInNew, size: 20),
           ),
         ],
       ),
@@ -788,7 +789,7 @@ class _FloorPickerSheetState extends State<_FloorPickerSheet> {
                               .where((f) => _picked.contains(f.pid))
                               .toList(),
                         ),
-                  icon: const Icon(Icons.download, size: 18),
+                  icon: const p.GlyphIcon(AppGlyphs.download, size: 18),
                   label: Text('导入选中 ${_picked.length} 层'),
                 ),
               ),

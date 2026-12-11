@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart' show Icons;
 import 'package:flutter/widgets.dart';
+import 'package:prism_ui/icons/icons.dart' as p;
 import 'package:prism_ui/prism_ui.dart' as p;
 
 import '../../network/tieba_client.dart';
@@ -7,6 +7,7 @@ import '../../services/secure_store.dart';
 import '../../services/system_bridge.dart';
 import '../../widgets/prism_app_bar.dart';
 import '../../widgets/tieba_rich_text.dart';
+import '../../widgets/app_glyphs.dart';
 
 /// 贴吧用户资料页（浏览器链路：点楼层作者/楼主进入）。
 /// 有 uid 时走 profile PB 接口（cmd=303012 friend_uid），
@@ -149,7 +150,7 @@ class _TiebaUserPageState extends State<TiebaUserPage> {
               );
               SystemBridge.openUrl(uri.toString());
             },
-            icon: Icon(Icons.open_in_new, size: 18),
+            icon: const p.GlyphIcon(AppGlyphs.openInNew, size: 18),
             label: const Text('打开 TA 的贴吧主页'),
           ),
         ],
