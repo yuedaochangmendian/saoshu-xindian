@@ -2,7 +2,7 @@
 
 离线扫书资料阅读器的 Flutter 实现，位于仓库 `flutter/` 目录；与原生版共用包名 `com.saoshu.xindian`，覆盖安装可继承原有数据库、收藏与设置。
 
-当前源码版本：`4.11.0-pre1+121`（`pubspec.yaml`）。UI 已全面迁移到 `prism_ui 0.1.3`，以 **v4.11.0-pre1 预览版**发布；正式版需用户另行确认。
+当前源码版本：`4.11.0-pre2+122`（`pubspec.yaml`）。UI 已全面迁移到 `prism_ui 0.1.3`（无 Material 残留），配置页为 FlClash 式布局，构建支持 `lite`（不含数据库，~52MB）与 `full`（含库，~176MB）双 flavor，以 **v4.11.0-pre2 预览版**发布；正式版需用户另行确认。
 
 ## 工具链与依赖
 
