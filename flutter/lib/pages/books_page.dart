@@ -78,18 +78,10 @@ class _BooksPageState extends State<BooksPage> {
                   EdgeInsets.fromLTRB(16, MediaQuery.paddingOf(context).top + 8, 16, 8),
               child: ValueListenableBuilder<bool>(
                 valueListenable: AppScope.of(context).dockHidden,
-                builder: (context, hidden, child) => AnimatedSlide(
-                  offset: hidden ? const Offset(0, -1.6) : Offset.zero,
-                  duration: const Duration(milliseconds: 220),
-                  curve: Curves.easeOutCubic,
-                  child: AnimatedSize(
-                    duration: const Duration(milliseconds: 220),
-                    curve: Curves.easeOutCubic,
-                    alignment: Alignment.topCenter,
-                    child: hidden
-                        ? const SizedBox(width: double.infinity, height: 0)
-                        : child!,
-                  ),
+                builder: (context, hidden, child) =>
+                    p.AnimatedVisibility.bottomNavigation(
+                  visible: !hidden,
+                  child: child!,
                 ),
                 child: p.SegmentedControl<int>(
                   segments: _segments,
@@ -120,19 +112,8 @@ class _BooksPageState extends State<BooksPage> {
                     }
                     return false;
                   },
-                  child: AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 240),
-                    switchInCurve: Curves.easeOutCubic,
-                    switchOutCurve: Curves.easeIn,
-                    transitionBuilder: (child, animation) => FadeTransition(
-                      opacity: animation,
-                      child: SlideTransition(
-                        position: Tween<Offset>(
-                                begin: const Offset(0, 0.02), end: Offset.zero)
-                            .animate(animation),
-                        child: child,
-                      ),
-                    ),
+                  child: p.FadeBox(
+                    alignment: Alignment.topCenter,
                     child: _pageFor(_index),
                   ),
                 ),

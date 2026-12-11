@@ -34,6 +34,8 @@ jobs:
 
       # 数据库不入库（332 MiB）。还原优先级：
       # 1) db-latest release 的 saoshu.db.gz（数据清理后的最新库，手工更新）
+      #    落地为 assets/saoshu.db.Z：AGP 9.x 会把 .gz 资产解压改名（b/37117906），
+      #    .Z 后缀不被解压，运行时按魔数自适应（database.dart）。
       # 2) 最近一个带 source.zip 的原生版 Release（回退；当前 v3.43）
       - name: Restore saoshu.db into assets
         working-directory: .
@@ -42,9 +44,9 @@ jobs:
         run: |
           set -euo pipefail
           if gh release download db-latest --repo "$GITHUB_REPOSITORY" \
-              -p 'saoshu.db.gz' -O flutter/assets/saoshu.db.gz 2>/dev/null; then
+              -p 'saoshu.db.gz' -O flutter/assets/saoshu.db.Z 2>/dev/null; then
             echo "restored from db-latest"
-            ls -l flutter/assets/saoshu.db.gz
+            ls -l flutter/assets/saoshu.db.Z
           else
             echo "db-latest unavailable, falling back to source.zip releases"
             TAG=""
@@ -65,19 +67,19 @@ jobs:
             gh release download "$TAG" --repo "$GITHUB_REPOSITORY" -p '*source.zip' -O /tmp/src.zip
             unzip -j /tmp/src.zip 'app/src/main/assets/saoshu.db' -d /tmp/
             ls -l /tmp/saoshu.db
-            gzip -9 -c /tmp/saoshu.db > flutter/assets/saoshu.db.gz
-            ls -l flutter/assets/saoshu.db.gz
+            gzip -9 -c /tmp/saoshu.db > flutter/assets/saoshu.db.Z
+            ls -l flutter/assets/saoshu.db.Z
           fi
 
           # 资产完整性校验：容器魔数 + gzip CRC + SQLite quick_check +
           # user_version（db-latest 忘更新 / 回退链拿到旧库都在这里现形）。
-          MAGIC=$(od -An -tx1 -N2 flutter/assets/saoshu.db.gz | tr -d ' \n')
+          MAGIC=$(od -An -tx1 -N2 flutter/assets/saoshu.db.Z | tr -d ' \n')
           if [ "$MAGIC" != "1f8b" ]; then
             echo "FATAL: asset is not a gzip container (magic=$MAGIC)"
             exit 1
           fi
-          gzip -t flutter/assets/saoshu.db.gz
-          gzip -dc flutter/assets/saoshu.db.gz > /tmp/verify.db
+          gzip -t flutter/assets/saoshu.db.Z
+          gzip -dc flutter/assets/saoshu.db.Z > /tmp/verify.db
           QC=$(sqlite3 /tmp/verify.db "PRAGMA quick_check;" | head -1)
           UV=$(sqlite3 /tmp/verify.db "PRAGMA user_version;")
           rm -f /tmp/verify.db
@@ -107,7 +109,7 @@ jobs:
       - name: Build release APK
         run: |
           set -o pipefail
-          flutter build apk --release 2>&1 | tee build.log
+          flutter build apk --release --flavor full 2>&1 | tee build.log
 
       - name: Dump build log on failure
         if: failure()
@@ -124,7 +126,7 @@ jobs:
         run: |
           BT="$ANDROID_HOME/build-tools/35.0.1"
           echo "$DEBUG_KEYSTORE_B64" | base64 -d > /tmp/debug.keystore
-          "$BT/zipalign" -f -p 4 flutter/build/app/outputs/flutter-apk/app-release.apk /tmp/aligned.apk
+          "$BT/zipalign" -f -p 4 flutter/build/app/outputs/flutter-apk/app-full-release.apk /tmp/aligned.apk
           "$BT/apksigner" sign --ks /tmp/debug.keystore --ks-key-alias androiddebugkey \
             --ks-pass pass:android --key-pass pass:android \
             --out "saoshu-xindian-flutter-${VERSION}.apk" /tmp/aligned.apk

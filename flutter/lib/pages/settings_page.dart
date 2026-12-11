@@ -774,7 +774,7 @@ class _IconRowsState extends State<_IconRows> {
                       children: [
                         Stack(
                           children: [
-                            ClipRRect(
+                            ClipRSuperellipse(
                               borderRadius: BorderRadius.circular(20),
                               child: Image.asset(
                                 _iconChoices[i].asset,
@@ -786,16 +786,16 @@ class _IconRowsState extends State<_IconRows> {
                               Positioned(
                                 right: 0,
                                 top: 0,
-                                child: Container(
-                                  padding: const EdgeInsets.all(2),
-                                  decoration: BoxDecoration(
-                                    color: scheme.primary,
-                                    shape: BoxShape.circle,
-                                  ),
-                                  child: p.GlyphIcon(
-                                    p.Glyphs.check,
-                                    size: 12,
-                                    color: scheme.onPrimary,
+                                child: p.Surface(
+                                  color: scheme.primary,
+                                  shape: p.AppShape.circle,
+                                  child: Padding(
+                                    padding: const EdgeInsets.all(2),
+                                    child: p.GlyphIcon(
+                                      p.Glyphs.check,
+                                      size: 12,
+                                      color: scheme.onPrimary,
+                                    ),
                                   ),
                                 ),
                               ),
@@ -969,21 +969,18 @@ class _ThemeSwatches extends StatelessWidget {
             alignment: Alignment.center,
             children: [
               if (isSelected)
-                DecoratedBox(
-                  decoration: ShapeDecoration(
-                    shape: p.AppShape.circle.copyWith(
-                      side: BorderSide(color: fill, width: _ring),
-                    ),
+                p.Surface.transparent(
+                  shape: p.AppShape.circle.copyWith(
+                    side: BorderSide(color: fill, width: _ring),
                   ),
                   child: const SizedBox.expand(),
                 ),
               SizedBox.square(
                 dimension: _dot,
-                child: DecoratedBox(
-                  decoration: ShapeDecoration(
-                    color: fill,
-                    shape: p.AppShape.circle,
-                  ),
+                child: p.Surface(
+                  color: fill,
+                  shape: p.AppShape.circle,
+                  child: const SizedBox.expand(),
                 ),
               ),
               if (isSelected)

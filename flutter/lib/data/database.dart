@@ -170,9 +170,36 @@ class AppDatabase {
   /// 切片全部用 Uint8List.view 共享原始缓冲，不解压不复制。
   Future<void> _copyFromAssets(String target) async {
     _status('正在解压随包数据库…');
-    final data = await rootBundle.load('assets/saoshu.db.gz');
+    // AGP 9.x 会把 .gz 资产解压并去掉后缀（b/37117906），因此现行资产用
+    // .Z 后缀；同时兼容历史 .gz 键与被 AGP 解压后的裸 .db 文件。
+    ByteData? data;
+    for (final key in const [
+      'assets/saoshu.db.Z',
+      'assets/saoshu.db.gz',
+      'assets/saoshu.db',
+    ]) {
+      try {
+        data = await rootBundle.load(key);
+        break;
+      } catch (_) {
+        continue;
+      }
+    }
+    if (data == null) {
+      throw StateError(
+        '此安装包为增量版（不含随包数据库）。请安装完整版 APK，'
+        '或先安装一次完整版让数据库落地后再覆盖安装增量版。',
+      );
+    }
     final compressed = Uint8List.view(
         data.buffer, data.offsetInBytes, data.lengthInBytes);
+    // 裸 SQLite（被构建链解压过）：直接落盘，不再二次解压。
+    if (compressed.length > 16 &&
+        String.fromCharCodes(compressed.sublist(0, 15)) == 'SQLite format 3') {
+      await File(target).writeAsBytes(compressed, flush: true);
+      _status('数据库就绪');
+      return;
+    }
     final ZLibDecoder decoder;
     var bodyOffset = 0;
     if (compressed.length > 2 &&

@@ -41,13 +41,11 @@ class _ActionCard extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       child: Row(
         children: [
-          DecoratedBox(
-            decoration: ShapeDecoration(
+          SizedBox.square(
+            dimension: 40,
+            child: p.Surface(
               color: iconColor.withValues(alpha: 0.14),
               shape: p.AppShape.all(12),
-            ),
-            child: SizedBox.square(
-              dimension: 40,
               child: Center(
                 child: p.GlyphIcon(icon, size: 22, color: iconColor),
               ),

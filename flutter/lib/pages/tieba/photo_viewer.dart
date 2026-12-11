@@ -37,7 +37,7 @@ class _PhotoViewerPageState extends State<PhotoViewerPage> {
       child: Stack(
         children: [
           Positioned.fill(
-            child: GestureDetector(
+            child: p.PressRegion(
               onTap: () => Navigator.of(context).pop(),
               child: PageView.builder(
                 controller: _controller,

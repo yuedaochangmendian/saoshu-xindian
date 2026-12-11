@@ -195,10 +195,10 @@ class _GlossaryTileState extends State<_GlossaryTile> {
                         .of(context)
                         .copyWith(color: scheme.onSurfaceVariant)),
                 const SizedBox(width: 6),
-                RotatedBox(
-                  quarterTurns: _expanded ? 2 : 0,
-                  child: p.GlyphIcon(p.Glyphs.chevronDown,
-                      size: 18, color: scheme.onSurfaceVariant),
+                p.GlyphIcon(
+                  _expanded ? p.Glyphs.chevronDown : p.Glyphs.chevronForward,
+                  size: 18,
+                  color: scheme.onSurfaceVariant,
                 ),
               ],
             ),

@@ -29,7 +29,10 @@ dev_dependencies:
 flutter:
   uses-material-design: false
   assets:
-    - assets/saoshu.db.gz
+    # 随包数据库只在 full flavor 打入；默认/lite 构建为增量包（不含库）。
+    - path: assets/saoshu.db.Z
+      flavors:
+        - full
     - assets/glossary_terms.json
     - assets/icons/preview_default.png
     - assets/icons/preview_photo.png

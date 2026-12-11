@@ -26,11 +26,35 @@ android {
         versionName = flutter.versionName
     }
 
+    // 增量构建：lite（默认，不含随包数据库）/ full（含 130MB saoshu.db.gz）。
+    // 与 pubspec.yaml 的 assets.flavors 对应：只有 --flavor full 才打包数据库。
+    flavorDimensions += "bundle"
+    productFlavors {
+        create("lite") {
+            dimension = "bundle"
+            isDefault = true
+        }
+        create("full") {
+            dimension = "bundle"
+        }
+    }
+
+    signingConfigs {
+        // 与 GitHub Actions secret DEBUG_KEYSTORE_B64 同一把 keystore
+        // （证书 SHA-256 e2a48a5c…，与线上所有 Release 一致，可覆盖安装）。
+        create("release") {
+            val ks = System.getenv("SAOSHU_KEYSTORE")
+                ?: file("${System.getProperty("user.home")}/.android/debug.keystore").absolutePath
+            storeFile = file(ks)
+            storePassword = System.getenv("SAOSHU_KEYSTORE_PASS") ?: "android"
+            keyAlias = System.getenv("SAOSHU_KEY_ALIAS") ?: "androiddebugkey"
+            keyPassword = System.getenv("SAOSHU_KEY_PASS") ?: "android"
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName("release")
         }
     }
 }

@@ -339,7 +339,7 @@ class _TiebaThreadPageState extends State<TiebaThreadPage> {
                                     ),
                                   ),
                                 ),
-                                child: ClipRRect(
+                                child: ClipRSuperellipse(
                                   borderRadius: BorderRadius.circular(8),
                                   child: Image.network(
                                     url,
@@ -470,7 +470,7 @@ class _TiebaThreadPageState extends State<TiebaThreadPage> {
                           PhotoViewerPage(urls: floor.images, initialIndex: i),
                     ),
                   ),
-                  child: ClipRRect(
+                  child: ClipRSuperellipse(
                     borderRadius: BorderRadius.circular(14),
                     child: Image.network(
                       floor.images[i],
@@ -478,25 +478,31 @@ class _TiebaThreadPageState extends State<TiebaThreadPage> {
                       cacheWidth: 540,
                       loadingBuilder: (context, child, progress) {
                         if (progress == null) return child;
-                        return Container(
-                          height: 160,
+                        return p.Surface(
                           color: scheme.surfaceContainerHigh,
-                          alignment: Alignment.center,
-                          child: p.ActivityIndicator(
-                            size: 22,
-                            color: scheme.onSurfaceVariant,
+                          child: SizedBox(
+                            height: 160,
+                            child: Center(
+                              child: p.ActivityIndicator(
+                                size: 22,
+                                color: scheme.onSurfaceVariant,
+                              ),
+                            ),
                           ),
                         );
                       },
-                      errorBuilder: (context, error, stack) => Container(
-                        height: 60,
+                      errorBuilder: (context, error, stack) => p.Surface(
                         color: scheme.surfaceContainerHigh,
-                        alignment: Alignment.center,
-                        child: Text(
-                          '图片加载失败',
-                          style: p.AppTextStyle.caption2
-                              .of(context)
-                              .copyWith(color: scheme.onSurfaceVariant),
+                        child: SizedBox(
+                          height: 60,
+                          child: Center(
+                            child: Text(
+                              '图片加载失败',
+                              style: p.AppTextStyle.caption2
+                                  .of(context)
+                                  .copyWith(color: scheme.onSurfaceVariant),
+                            ),
+                          ),
                         ),
                       ),
                     ),

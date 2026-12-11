@@ -195,22 +195,23 @@ class TiebaAvatar extends StatelessWidget {
     );
   }
 
-  Widget _fallback(BuildContext context, p.ColorScheme scheme) => Container(
+  Widget _fallback(BuildContext context, p.ColorScheme scheme) => SizedBox(
     width: radius * 2,
     height: radius * 2,
-    decoration: BoxDecoration(
+    child: p.Surface(
       color: scheme.primaryContainer,
-      shape: BoxShape.circle,
-    ),
-    alignment: Alignment.center,
-    child: Text(
-      name.isEmpty ? '?' : name.characters.first,
-      style: p.AppTextStyle.custom(
-        context,
-        size: radius,
-        leading: radius * 1.2,
-        weight: FontWeight.w700,
-      ).copyWith(color: scheme.onPrimaryContainer),
+      shape: p.AppShape.circle,
+      child: Center(
+        child: Text(
+          name.isEmpty ? '?' : name.characters.first,
+          style: p.AppTextStyle.custom(
+            context,
+            size: radius,
+            leading: radius * 1.2,
+            weight: FontWeight.w700,
+          ).copyWith(color: scheme.onPrimaryContainer),
+        ),
+      ),
     ),
   );
 }
