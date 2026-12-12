@@ -8,9 +8,7 @@ import 'glossary_page.dart';
 
 /// 书库：分类浏览 / 名词解释 两个并列视图。
 ///
-/// 切换逻辑：prism `SegmentedControl` + AnimatedSwitcher 内容淡入，
-/// 状态全部保活（切回时子页 State 不销毁）；页签与 dock 只在滑动时隐藏，
-/// 切换页签立即回显。
+/// 页签与 dock 随纵向滑动隐藏，切换页签立即回显。
 class BooksPage extends StatefulWidget {
   const BooksPage({super.key});
 
@@ -67,61 +65,50 @@ class _BooksPageState extends State<BooksPage> {
   Widget build(BuildContext context) {
     return p.PrismScaffold(
       bar: PrismPageBar.of(context, title: '书库'),
-      body: Builder(builder: (context) {
-        // shell 已提供 BottomInsetScope；这里只取一次 dock 高度，不再叠加系统底边。
-        final dockInset = p.NavigationDock.insetOf(context);
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Padding(
-              padding:
-                  EdgeInsets.fromLTRB(16, MediaQuery.paddingOf(context).top + 8, 16, 8),
-              child: ValueListenableBuilder<bool>(
-                valueListenable: AppScope.of(context).dockHidden,
-                builder: (context, hidden, child) =>
-                    p.AnimatedVisibility.bottomNavigation(
+      headerBuilder: (context) => Padding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+        child: ValueListenableBuilder<bool>(
+          valueListenable: AppScope.of(context).dockHidden,
+          builder: (context, hidden, child) => context.disableAnimations
+              ? (hidden ? const SizedBox.shrink() : child!)
+              : p.AnimatedVisibility.bottomNavigation(
                   visible: !hidden,
                   child: child!,
                 ),
-                child: p.SegmentedControl<int>(
-                  segments: _segments,
-                  value: _index,
-                  onChanged: _select,
-                ),
-              ),
+          child: Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: p.SegmentedControl<int>(
+              segments: _segments,
+              value: _index,
+              onChanged: _select,
             ),
-            Expanded(
-              child: Padding(
-                padding: EdgeInsets.fromLTRB(16, 4, 16, dockInset),
-                child: NotificationListener<ScrollUpdateNotification>(
-                  onNotification: (notification) {
-                    // 下滑隐藏 dock 与二级页签，上滑立即出现。
-                    // 横向滚动（分类芯片、日期筛选）不触发隐藏。
-                    if (notification.metrics.axis != Axis.vertical) {
-                      return false;
-                    }
-                    final hidden = AppScope.of(context).dockHidden;
-                    if (notification.scrollDelta == null) return false;
-                    final delta = notification.scrollDelta!;
-                    if (delta > 6 &&
-                        notification.metrics.pixels > 60 &&
-                        !hidden.value) {
-                      hidden.value = true;
-                    } else if (delta < -6 && hidden.value) {
-                      hidden.value = false;
-                    }
-                    return false;
-                  },
-                  child: p.FadeBox(
-                    alignment: Alignment.topCenter,
-                    child: _pageFor(_index),
-                  ),
-                ),
-              ),
-            ),
-          ],
-        );
-      }),
+          ),
+        ),
+      ),
+      body: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+        child: NotificationListener<ScrollUpdateNotification>(
+          onNotification: (notification) {
+            // 横向滚动分类不改变 dock 与页签的可见状态。
+            if (notification.metrics.axis != Axis.vertical) return false;
+            final delta = notification.scrollDelta;
+            if (delta == null) return false;
+            final hidden = AppScope.of(context).dockHidden;
+            if (delta > 6 &&
+                notification.metrics.pixels > 60 &&
+                !hidden.value) {
+              hidden.value = true;
+            } else if (delta < -6 && hidden.value) {
+              hidden.value = false;
+            }
+            return false;
+          },
+          child: p.FadeBox(
+            alignment: Alignment.topCenter,
+            child: _pageFor(_index),
+          ),
+        ),
+      ),
     );
   }
 

@@ -9,6 +9,7 @@ import 'pages/tieba/forum_page.dart';
 import 'pages/settings_page.dart';
 import 'prefs.dart';
 import 'widgets/prism_dock.dart';
+import 'widgets/prism_navigation_dock.dart';
 
 /// 全局共享状态。
 class AppScope extends InheritedWidget {
@@ -104,7 +105,7 @@ class _HomeShellState extends State<HomeShell> {
                 // dock」占位；context.bottomInset 会再加系统栏 padding，故这里
                 // 减去它，避免双重留白（方案 R11）。
                 inset:
-                    (p.NavigationDock.insetOf(context) -
+                    (NavigationDock.insetOf(context) -
                             MediaQuery.paddingOf(context).bottom)
                         .clamp(0.0, double.infinity),
                 child: ValueListenableBuilder<int>(
@@ -123,9 +124,17 @@ class _HomeShellState extends State<HomeShell> {
               valueListenable: scope.dockHidden,
               builder: (context, hidden, child) => AnimatedSlide(
                 offset: hidden ? const Offset(0, 1.6) : Offset.zero,
-                duration: const Duration(milliseconds: 220),
+                duration: context.motionDuration(
+                  const Duration(milliseconds: 220),
+                ),
                 curve: Curves.easeOutCubic,
-                child: IgnorePointer(ignoring: hidden, child: child),
+                child: ExcludeSemantics(
+                  excluding: hidden,
+                  child: ExcludeFocus(
+                    excluding: hidden,
+                    child: IgnorePointer(ignoring: hidden, child: child),
+                  ),
+                ),
               ),
               child: ValueListenableBuilder<int>(
                 valueListenable: scope.tabIndex,

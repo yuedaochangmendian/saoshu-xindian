@@ -8,6 +8,7 @@ import '../network/tieba_client.dart';
 import '../services/secure_store.dart';
 import '../network/tieba_import.dart';
 import '../prefs.dart';
+import '../widgets/app_filter_chip.dart';
 import '../widgets/document_card.dart';
 import '../widgets/prism_app_bar.dart';
 import 'reader_page.dart';
@@ -39,8 +40,9 @@ class _SearchPageState extends State<SearchPage> {
   List<String> _history = [];
   String _lastQuery = '';
   late final TiebaClient _client = TiebaClient(
-      bduss: SecureStore.get('tieba_bduss'),
-      stoken: SecureStore.get('tieba_stoken'));
+    bduss: SecureStore.get('tieba_bduss'),
+    stoken: SecureStore.get('tieba_stoken'),
+  );
   String _networkError = '';
 
   @override
@@ -71,8 +73,11 @@ class _SearchPageState extends State<SearchPage> {
     final offset = append ? _offset : 0;
     List<Document> results;
     try {
-      results = await _db.searchDocuments(query.trim(),
-          fullText: _mode == _SearchMode.localFullText, offset: offset);
+      results = await _db.searchDocuments(
+        query.trim(),
+        fullText: _mode == _SearchMode.localFullText,
+        offset: offset,
+      );
     } catch (error) {
       if (mounted) {
         setState(() {
@@ -115,7 +120,8 @@ class _SearchPageState extends State<SearchPage> {
       // 仅 append 时对已有结果去重：全新搜索若也拿旧查询的 tid 当
       // 去重域，会把新旧查询共同命中的帖子静默丢掉。
       final seen = <int>{
-        if (append) for (final h in _networkResults) h.tid
+        if (append)
+          for (final h in _networkResults) h.tid,
       };
       var hasMore = false;
       for (final forum in forums) {
@@ -127,8 +133,7 @@ class _SearchPageState extends State<SearchPage> {
       }
       if (mounted) {
         setState(() {
-          _networkResults =
-              append ? [..._networkResults, ...merged] : merged;
+          _networkResults = append ? [..._networkResults, ...merged] : merged;
           _netPage = page;
           _netHasMore = hasMore;
           _networkError = '';
@@ -163,128 +168,140 @@ class _SearchPageState extends State<SearchPage> {
         title: '搜索',
         leading: PrismPageBar.backButton(context),
       ),
-      body: Column(
+      headerBuilder: (context) => Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-            child: Row(
-              children: [
-                Expanded(
-                  child: p.SearchField(
-                    controller: _controller,
-                    focusNode: _focusNode,
-                    autofocus: true,
-                    hintText: _mode == _SearchMode.network
-                        ? '搜索贴吧帖子标题'
-                        : '例如：世子很凶 / 作者名 / 西幻',
-                    onSubmitted: () => _runSearch(_controller.text),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                p.FilledButton(
-                  onPressed: () => _runSearch(_controller.text),
-                  child: const Text('搜索'),
-                ),
-              ],
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+            // FlClash 页内搜索同款：SearchField 自带提交，按钮收进字段尾部。
+            child: p.SearchField(
+              controller: _controller,
+              focusNode: _focusNode,
+              autofocus: true,
+              hintText: _mode == _SearchMode.network
+                  ? '搜索贴吧帖子标题'
+                  : '例如：世子很凶 / 作者名 / 西幻',
+              onSubmitted: () => _runSearch(_controller.text),
+              trailing: p.TextButton(
+                onPressed: () => _runSearch(_controller.text),
+                child: const Text('搜索'),
+              ),
             ),
           ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Row(
-              children: [
-                p.Chip(
-                  label: '标题/书名',
-                  selected: _mode == _SearchMode.localTitle,
-                  onPressed: () =>
-                      setState(() => _mode = _SearchMode.localTitle),
-                ),
-                const SizedBox(width: 8),
-                p.Chip(
-                  label: '全文',
-                  selected: _mode == _SearchMode.localFullText,
-                  onPressed: () =>
-                      setState(() => _mode = _SearchMode.localFullText),
-                ),
-                const SizedBox(width: 8),
-                p.Chip(
-                  label: '网络',
-                  selected: _mode == _SearchMode.network,
-                  onPressed: () => setState(() => _mode = _SearchMode.network),
-                ),
-              ],
+            child: Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 4,
+                children: [
+                  AppFilterChip(
+                    label: '标题/书名',
+                    selected: _mode == _SearchMode.localTitle,
+                    onPressed: () =>
+                        setState(() => _mode = _SearchMode.localTitle),
+                  ),
+                  AppFilterChip(
+                    label: '全文',
+                    selected: _mode == _SearchMode.localFullText,
+                    onPressed: () =>
+                        setState(() => _mode = _SearchMode.localFullText),
+                  ),
+                  AppFilterChip(
+                    label: '网络',
+                    selected: _mode == _SearchMode.network,
+                    onPressed: () =>
+                        setState(() => _mode = _SearchMode.network),
+                  ),
+                ],
+              ),
             ),
           ),
-          Expanded(
-            child: _searching &&
-                    (_mode == _SearchMode.network
-                        ? _networkResults.isEmpty
-                        : _results.isEmpty)
-                ? const Center(child: p.ActivityIndicator.page())
-                : !_searched
-                    ? ListView(
-                        padding: const EdgeInsets.all(16),
-                        children: [
-                          if (_history.isNotEmpty) ...[
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: Text('最近搜索',
-                                      style: p.AppTextStyle.footnote
-                                          .of(context, emphasized: true)
-                                          .copyWith(color: scheme.onSurface)),
-                                ),
-                                p.TextButton(
-                                  onPressed: () {
-                                    AppHistory.clear();
-                                    setState(() => _history = []);
-                                  },
-                                  child: const Text('清空'),
-                                ),
-                              ],
-                            ),
-                            Wrap(
-                              spacing: 8,
-                              runSpacing: 8,
-                              children: _history
-                                  .map((q) => p.Chip(
-                                        label: q,
-                                        onPressed: () {
-                                          _controller.text = q;
-                                          _runSearch(q);
-                                        },
-                                      ))
-                                  .toList(),
-                            ),
-                          ],
-                        ],
-                      )
-                    : _mode == _SearchMode.network
-                        ? _buildNetworkResults(scheme)
-                        : _buildLocalResults(scheme),
-          ),
         ],
+      ),
+      body: Builder(
+        builder: (context) {
+          final padding = pageListPadding(context, belowBar: true, top: 16);
+          return _searching &&
+                  (_mode == _SearchMode.network
+                      ? _networkResults.isEmpty
+                      : _results.isEmpty)
+              ? const Center(child: p.ActivityIndicator.page())
+              : !_searched
+              ? ListView(
+                  padding: padding,
+                  children: [
+                    if (_history.isNotEmpty) ...[
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              '最近搜索',
+                              style: p.AppTextStyle.footnote
+                                  .of(context, emphasized: true)
+                                  .copyWith(color: scheme.onSurface),
+                            ),
+                          ),
+                          p.TextButton(
+                            onPressed: () {
+                              AppHistory.clear();
+                              setState(() => _history = []);
+                            },
+                            child: const Text('清空'),
+                          ),
+                        ],
+                      ),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: _history
+                            .map(
+                              (q) => AppFilterChip(
+                                label: q,
+                                onPressed: () {
+                                  _controller.text = q;
+                                  _runSearch(q);
+                                },
+                              ),
+                            )
+                            .toList(),
+                      ),
+                    ],
+                  ],
+                )
+              : _mode == _SearchMode.network
+              ? _buildNetworkResults(scheme, padding)
+              : _buildLocalResults(scheme, padding);
+        },
       ),
     );
   }
 
-  Widget _buildNetworkResults(p.ColorScheme scheme) {
+  Widget _buildNetworkResults(p.ColorScheme scheme, EdgeInsets padding) {
     if (_networkError.isNotEmpty && _networkResults.isEmpty) {
       return Center(
-          child: Text(_networkError,
-              textAlign: TextAlign.center,
-              style: p.AppTextStyle.footnote
-                  .of(context)
-                  .copyWith(color: scheme.onSurfaceVariant)));
+        child: Text(
+          _networkError,
+          textAlign: TextAlign.center,
+          style: p.AppTextStyle.footnote
+              .of(context)
+              .copyWith(color: scheme.onSurfaceVariant),
+        ),
+      );
     }
     if (_networkResults.isEmpty) {
       return Center(
-          child: Text('两个吧内未搜到「$_lastQuery」相关帖子',
-              style: p.AppTextStyle.footnote
-                  .of(context)
-                  .copyWith(color: scheme.onSurfaceVariant)));
+        child: Text(
+          '两个吧内未搜到「$_lastQuery」相关帖子',
+          style: p.AppTextStyle.footnote
+              .of(context)
+              .copyWith(color: scheme.onSurfaceVariant),
+        ),
+      );
     }
     return ListView.builder(
-      padding: const EdgeInsets.all(16),
+      padding: padding,
       itemCount: _networkResults.length + 1,
       itemBuilder: (context, index) {
         if (index == _networkResults.length) {
@@ -294,11 +311,13 @@ class _SearchPageState extends State<SearchPage> {
               padding: const EdgeInsets.symmetric(vertical: 12),
               child: Column(
                 children: [
-                  Text(_networkError,
-                      textAlign: TextAlign.center,
-                      style: p.AppTextStyle.footnote
-                          .of(context)
-                          .copyWith(color: scheme.onSurfaceVariant)),
+                  Text(
+                    _networkError,
+                    textAlign: TextAlign.center,
+                    style: p.AppTextStyle.footnote
+                        .of(context)
+                        .copyWith(color: scheme.onSurfaceVariant),
+                  ),
                   const SizedBox(height: 8),
                   p.OutlinedButton(
                     onPressed: () {
@@ -325,7 +344,8 @@ class _SearchPageState extends State<SearchPage> {
                         setState(() => _searching = true);
                         _runNetworkSearch(_lastQuery, append: true);
                       },
-                      child: const Text('加载更多结果')),
+                      child: const Text('加载更多结果'),
+                    ),
             ),
           );
         }
@@ -334,31 +354,38 @@ class _SearchPageState extends State<SearchPage> {
         return Padding(
           padding: const EdgeInsets.only(bottom: 8),
           child: p.Card(
-            onPressed: () => Navigator.of(context).push(p.CardPageRoute(
-              builder: (_) => TiebaThreadPage(fname: hit.forum, tid: hit.tid),
-            )),
+            onPressed: () => Navigator.of(context).push(
+              p.CardPageRoute(
+                builder: (_) => TiebaThreadPage(fname: hit.forum, tid: hit.tid),
+              ),
+            ),
             padding: const EdgeInsets.symmetric(vertical: 6),
             child: p.ListRow(
               title: Text(
-                  hit.title.isEmpty ? '（无标题）' : hit.title,
-                  maxLines: 2, overflow: TextOverflow.ellipsis),
+                hit.title.isEmpty ? '（无标题）' : hit.title,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
               subtitle: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   if (hit.content.isNotEmpty)
-                    Text(hit.content,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: p.AppTextStyle.footnote
-                            .of(context)
-                            .copyWith(color: scheme.onSurface)),
+                    Text(
+                      hit.content,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: p.AppTextStyle.footnote
+                          .of(context)
+                          .copyWith(color: scheme.onSurface),
+                    ),
                   const SizedBox(height: 2),
                   Text(
-                      '${hit.author.isEmpty ? '匿名' : hit.author} · ${hit.forum}'
-                      '${date.isEmpty ? '' : ' · $date'}',
-                      style: p.AppTextStyle.caption2
-                          .of(context)
-                          .copyWith(color: scheme.onSurfaceVariant)),
+                    '${hit.author.isEmpty ? '匿名' : hit.author} · ${hit.forum}'
+                    '${date.isEmpty ? '' : ' · $date'}',
+                    style: p.AppTextStyle.caption2
+                        .of(context)
+                        .copyWith(color: scheme.onSurfaceVariant),
+                  ),
                 ],
               ),
               trailing: const p.GlyphIcon(p.Glyphs.chevronForward, size: 20),
@@ -369,16 +396,19 @@ class _SearchPageState extends State<SearchPage> {
     );
   }
 
-  Widget _buildLocalResults(p.ColorScheme scheme) {
+  Widget _buildLocalResults(p.ColorScheme scheme, EdgeInsets padding) {
     if (_results.isEmpty) {
       return Center(
-          child: Text('没有找到相关内容',
-              style: p.AppTextStyle.footnote
-                  .of(context)
-                  .copyWith(color: scheme.onSurfaceVariant)));
+        child: Text(
+          '没有找到相关内容',
+          style: p.AppTextStyle.footnote
+              .of(context)
+              .copyWith(color: scheme.onSurfaceVariant),
+        ),
+      );
     }
     return ListView.builder(
-      padding: const EdgeInsets.all(16),
+      padding: padding,
       itemCount: _results.length + 1,
       itemBuilder: (context, index) {
         if (index == _results.length) {
@@ -393,7 +423,8 @@ class _SearchPageState extends State<SearchPage> {
                     ? null
                     : () => _runSearch(_lastQuery, append: true),
                 child: Text(
-                    _searching ? '加载中…' : '加载更多（已显示 ${_results.length} 条）'),
+                  _searching ? '加载中…' : '加载更多（已显示 ${_results.length} 条）',
+                ),
               ),
             ),
           );

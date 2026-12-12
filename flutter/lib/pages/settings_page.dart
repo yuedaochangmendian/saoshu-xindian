@@ -113,7 +113,6 @@ class _SettingsPageState extends State<SettingsPage> {
       ),
     );
   }
-
 }
 
 class _BackupRows extends StatefulWidget {
@@ -507,40 +506,9 @@ class _UpdateRowsState extends State<_UpdateRows> {
     }
   }
 
-  Future<void> _chooseMirror() async {
-    final prefs = AppScope.of(context).prefs;
-    final current = prefs.getString('download_mirror') ?? 'direct';
-    final selected = await p.showFloatingDialog<String>(
-      context: context,
-      child: p.AlertDialog(
-        title: '下载镜像源',
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            for (final mirror in downloadMirrors)
-              p.Card(
-                onPressed: () => Navigator.of(context).pop(mirror.id),
-                child: p.ListRow(
-                  title: Text(mirror.label),
-                  subtitle: mirror.prefix.isEmpty
-                      ? null
-                      : Text(
-                          mirror.prefix,
-                          style: p.AppTextStyle.caption2.of(context),
-                        ),
-                  trailing: current == mirror.id
-                      ? const p.GlyphIcon(p.Glyphs.check)
-                      : null,
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
-    if (selected != null && mounted) {
-      await prefs.setString('download_mirror', selected);
-      setState(() {});
-    }
+  Future<void> _setMirror(String id) async {
+    await AppScope.of(context).prefs.setString('download_mirror', id);
+    if (mounted) setState(() {});
   }
 
   @override
@@ -579,11 +547,13 @@ class _UpdateRowsState extends State<_UpdateRows> {
                     SystemBridge.openUrl(url);
                   },
           ),
-        ConfigRow.open(
+        ConfigRow.options<String>(
           glyph: AppGlyphs.globe,
           title: '下载镜像源',
-          subtitle: mirror.label,
-          onTap: _chooseMirror,
+          options: [for (final m in downloadMirrors) m.id],
+          value: mirror.id,
+          labelOf: (id) => mirrorById(id).label,
+          onChanged: _setMirror,
         ),
         ConfigRow.toggle(
           glyph: AppGlyphs.sun,
@@ -670,12 +640,15 @@ const _iconChoices = <_IconChoice>[
 ];
 
 class _IconRowsState extends State<_IconRows> {
-  String _selected = 'default';
+  late String _selected;
+  bool _iconLoaded = false;
   bool _applying = false;
   bool _busy = false;
   String _importStatus = '';
 
-  void _toast(String text) => p.BannerHost.maybeOf(context)?.show(text);
+  void _toast(String text) {
+    if (mounted) p.BannerHost.maybeOf(context)?.show(text);
+  }
 
   /// 从本地选图：Android 无运行时替换应用图标的 API，采用官方近似——
   /// 选图后请求用户确认，把带自定义图标的快捷方式钉到桌面（与
@@ -712,8 +685,10 @@ class _IconRowsState extends State<_IconRows> {
   }
 
   @override
-  void initState() {
-    super.initState();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_iconLoaded) return;
+    _iconLoaded = true;
     _selected =
         AppScope.of(context).prefs.getString('launcher_icon') ?? 'default';
   }
@@ -751,110 +726,113 @@ class _IconRowsState extends State<_IconRows> {
         padding: const EdgeInsets.all(14),
         inert: true,
         child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              for (var i = 0; i < _iconChoices.length; i++)
-                Expanded(
-                  child: p.PressSurface(
-                    fill: _selected == _iconChoices[i].id
-                        ? scheme.primaryContainer
-                        : scheme.surfaceContainerHigh,
-                    shape: p.AppShape.all(20),
-                    side: BorderSide(
-                      width: 2,
-                      color: _selected == _iconChoices[i].id
-                          ? scheme.primary
-                          : p.Colors.transparent,
-                    ),
-                    onPressed: _applying ? null : () => _apply(_iconChoices[i]),
-                    padding: const EdgeInsets.all(3),
-                    child: Column(
-                      children: [
-                        Stack(
-                          children: [
-                            ClipRSuperellipse(
-                              borderRadius: BorderRadius.circular(20),
-                              child: Image.asset(
-                                _iconChoices[i].asset,
-                                width: 64,
-                                height: 64,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                for (var i = 0; i < _iconChoices.length; i++)
+                  Expanded(
+                    child: p.PressSurface(
+                      fill: _selected == _iconChoices[i].id
+                          ? scheme.primaryContainer
+                          : scheme.surfaceContainerHigh,
+                      shape: p.AppShape.all(20),
+                      selected: _selected == _iconChoices[i].id,
+                      side: BorderSide(
+                        width: 2,
+                        color: _selected == _iconChoices[i].id
+                            ? scheme.primary
+                            : p.Colors.transparent,
+                      ),
+                      onPressed: _applying
+                          ? null
+                          : () => _apply(_iconChoices[i]),
+                      padding: const EdgeInsets.all(3),
+                      child: Column(
+                        children: [
+                          Stack(
+                            children: [
+                              ClipRSuperellipse(
+                                borderRadius: BorderRadius.circular(20),
+                                child: Image.asset(
+                                  _iconChoices[i].asset,
+                                  width: 64,
+                                  height: 64,
+                                ),
                               ),
-                            ),
-                            if (_selected == _iconChoices[i].id)
-                              Positioned(
-                                right: 0,
-                                top: 0,
-                                child: p.Surface(
-                                  color: scheme.primary,
-                                  shape: p.AppShape.circle,
-                                  child: Padding(
-                                    padding: const EdgeInsets.all(2),
-                                    child: p.GlyphIcon(
-                                      p.Glyphs.check,
-                                      size: 12,
-                                      color: scheme.onPrimary,
+                              if (_selected == _iconChoices[i].id)
+                                Positioned(
+                                  right: 0,
+                                  top: 0,
+                                  child: p.Surface(
+                                    color: scheme.primary,
+                                    shape: p.AppShape.circle,
+                                    child: Padding(
+                                      padding: const EdgeInsets.all(2),
+                                      child: p.GlyphIcon(
+                                        p.Glyphs.check,
+                                        size: 12,
+                                        color: scheme.onPrimary,
+                                      ),
                                     ),
                                   ),
                                 ),
-                              ),
-                          ],
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          _iconChoices[i].label,
-                          style: p.AppTextStyle.caption2
-                              .of(
-                                context,
-                                emphasized: _selected == _iconChoices[i].id,
-                              )
-                              .copyWith(
-                                color: _selected == _iconChoices[i].id
-                                    ? scheme.primary
-                                    : scheme.onSurfaceVariant,
-                              ),
-                        ),
-                      ],
+                            ],
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            _iconChoices[i].label,
+                            style: p.AppTextStyle.caption2
+                                .of(
+                                  context,
+                                  emphasized: _selected == _iconChoices[i].id,
+                                )
+                                .copyWith(
+                                  color: _selected == _iconChoices[i].id
+                                      ? scheme.onPrimaryContainer
+                                      : scheme.onSurfaceVariant,
+                                ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Expanded(
+                  child: _MiniAction(
+                    icon: AppGlyphs.imageAdd,
+                    label: '从本地导入',
+                    onTap: _busy ? null : _importFromLocal,
+                  ),
                 ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              Expanded(
-                child: _MiniAction(
-                  icon: AppGlyphs.imageAdd,
-                  label: '从本地导入',
-                  onTap: _busy ? null : _importFromLocal,
-                ),
+              ],
+            ),
+            if (_importStatus.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Text(
+                _importStatus,
+                style: p.AppTextStyle.caption2
+                    .of(context)
+                    .copyWith(color: scheme.onSurfaceVariant),
               ),
             ],
-          ),
-          if (_importStatus.isNotEmpty) ...[
-            const SizedBox(height: 8),
+            if (_busy) ...[
+              const SizedBox(height: 8),
+              const p.LinearProgressIndicator(minHeight: 2),
+            ],
+            const SizedBox(height: 10),
             Text(
-              _importStatus,
+              '切换后桌面图标会在几秒内刷新；部分启动器可能需要重新进入桌面。'
+              '「从本地导入」会以所选图片创建桌面快捷方式（与原图标并存）。',
               style: p.AppTextStyle.caption2
                   .of(context)
                   .copyWith(color: scheme.onSurfaceVariant),
             ),
           ],
-          if (_busy) ...[
-            const SizedBox(height: 8),
-            const p.LinearProgressIndicator(minHeight: 2),
-          ],
-          const SizedBox(height: 10),
-          Text(
-            '切换后桌面图标会在几秒内刷新；部分启动器可能需要重新进入桌面。'
-            '「从本地导入」会以所选图片创建桌面快捷方式（与原图标并存）。',
-            style: p.AppTextStyle.caption2
-                .of(context)
-                .copyWith(color: scheme.onSurfaceVariant),
-          ),
-        ],
         ),
       ),
     );
@@ -896,9 +874,8 @@ class _AppearanceSection extends StatelessWidget {
           title: '液态玻璃',
           value: scope.glassMode,
           options: [for (final mode in appGlassModes) mode.quality],
-          labelOf: (quality) => appGlassModes
-              .firstWhere((mode) => mode.quality == quality)
-              .label,
+          labelOf: (quality) =>
+              appGlassModes.firstWhere((mode) => mode.quality == quality).label,
           onChanged: scope.changeGlassMode,
         ),
         ValueListenableBuilder<bool>(
@@ -943,8 +920,7 @@ class _ThemeSwatches extends StatelessWidget {
             spacing: 6,
             runSpacing: 6,
             children: [
-              for (final option in appThemes)
-                _swatch(context, scheme, option),
+              for (final option in appThemes) _swatch(context, scheme, option),
             ],
           ),
         ),
@@ -952,7 +928,11 @@ class _ThemeSwatches extends StatelessWidget {
     );
   }
 
-  Widget _swatch(BuildContext context, p.ColorScheme scheme, AppThemeOption option) {
+  Widget _swatch(
+    BuildContext context,
+    p.ColorScheme scheme,
+    AppThemeOption option,
+  ) {
     final fill = Color(option.seed);
     final isSelected = option.id == selected;
     return p.PressSurface(
@@ -999,7 +979,7 @@ class _ThemeSwatches extends StatelessWidget {
   }
 }
 
-/// FlClash `ListItem.options` 等价：一行点击 → 弹层单选 → 立即生效。
+/// FlClash `ListItem.options` 同款：行尾值按钮 → PopupAnchor 弹出单选菜单。
 class _OptionRow<T> extends StatelessWidget {
   const _OptionRow({
     required this.glyph,
@@ -1017,45 +997,17 @@ class _OptionRow<T> extends StatelessWidget {
   final String Function(T value) labelOf;
   final ValueChanged<T> onChanged;
 
-  Future<void> _pick(BuildContext context) async {
-    // 用索引做返回值：取消 = null，选中「跟随主题/关闭」（值本身为 null）
-    // 也能与取消区分开。
-    final pickedIndex = await p.showFloatingDialog<int>(
-      context: context,
-      child: p.AlertDialog(
-        title: title,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            for (var i = 0; i < options.length; i++)
-              p.ItemPositionProvider(
-                position: p.ItemPosition.get(i, options.length),
-                child: p.DecorationListItem(
-                  onPressed: () => Navigator.of(context).pop(i),
-                  title: Text(labelOf(options[i])),
-                  trailing: options[i] == value
-                      ? const p.GlyphIcon(p.Glyphs.check)
-                      : null,
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
-    if (pickedIndex == null) return;
-    final picked = options[pickedIndex];
-    if (picked == value) return;
-    onChanged(picked);
-  }
-
   @override
   Widget build(BuildContext context) {
-    return ConfigRow(
+    return ConfigRow.options<T>(
       glyph: glyph,
-      title: Text(title),
-      subtitle: Text(labelOf(value)),
-      trailing: const p.GlyphIcon(p.Glyphs.chevronForward, size: 18),
-      onTap: () => _pick(context),
+      title: title,
+      options: options,
+      value: value,
+      labelOf: labelOf,
+      onChanged: (picked) {
+        if (picked != value) onChanged(picked);
+      },
     );
   }
 }

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/widgets.dart';
 import 'package:prism_ui/prism_ui.dart' as p;
 
@@ -77,25 +78,31 @@ const appGlassModes = <({String label, p.LiquidGlassQuality? quality})>[
   (label: '极致', quality: p.LiquidGlassQuality.ultra),
 ];
 
-int glassModeIndexOf(p.LiquidGlassQuality? quality) => quality == null
-    ? 0
-    : (quality == p.LiquidGlassQuality.standard ? 1 : 2);
+int glassModeIndexOf(p.LiquidGlassQuality? quality) =>
+    quality == null ? 0 : (quality == p.LiquidGlassQuality.standard ? 1 : 2);
 
 /// Prism 主题工厂：10 套种子色 × 明暗 → `prism_ui.ThemeData`。
 ///
-/// prism 的 `ThemeData` 没有 Material 的子主题槽位（appBarTheme/cardTheme/
-/// inputDecorationTheme/...），组件外观由组件自身决定；这里只负责颜色体系。
+/// 对齐 FlClash `watchAppTheme`：暗色用 elevated 配色抬升弹层/菜单表面，
+/// 字体按平台 + 简中回退（`appFontFamilyFallback`），组件外观由 prism 组件自身决定。
 p.ThemeData buildPrismTheme(
   String themeId,
   Brightness brightness, {
   p.ColorStyle? styleOverride,
+  bool pureBlack = false,
 }) {
   final option = themeOptionOf(themeId);
+  final scheme = p.ColorScheme.fromSeed(
+    seedColor: Color(option.seed),
+    brightness: brightness,
+    style: styleOverride ?? themeStyleOf(option.id),
+  ).toPureBlack(pureBlack);
   return p.ThemeData(
-    colorScheme: p.ColorScheme.fromSeed(
-      seedColor: Color(option.seed),
-      brightness: brightness,
-      style: styleOverride ?? themeStyleOf(option.id),
+    colorScheme: scheme,
+    fontFamilyFallback: p.appFontFamilyFallback(
+      platform: defaultTargetPlatform,
+      locales: const [Locale('zh', 'CN')],
     ),
+    elevatedColorScheme: brightness == Brightness.dark ? scheme.elevated : null,
   );
 }

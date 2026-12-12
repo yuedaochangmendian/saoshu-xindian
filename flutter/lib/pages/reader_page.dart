@@ -95,19 +95,21 @@ class _ReaderPageState extends State<ReaderPage> {
         leading: PrismPageBar.backButton(context),
         actions: [
           if (document != null)
-            p.IconButton(
-              onPressed: _toggleFavorite,
-              icon: p.GlyphIcon(
-                favorite ? AppGlyphs.starFilled : AppGlyphs.star,
-                color: scheme.primary,
+            p.AppBarActionButton(
+              data: p.IconButtonData(
+                glyph: favorite ? AppGlyphs.starFilled : AppGlyphs.star,
+                onPressed: _toggleFavorite,
+                isSelected: favorite,
+                tooltip: favorite ? '取消收藏' : '收藏',
               ),
-              tooltip: '收藏',
             ),
           if (document != null)
-            p.IconButton(
-              onPressed: _copyContent,
-              icon: const p.GlyphIcon(p.Glyphs.copy),
-              tooltip: '复制正文',
+            p.AppBarActionButton(
+              data: p.IconButtonData(
+                glyph: p.Glyphs.copy,
+                onPressed: _copyContent,
+                tooltip: '复制正文',
+              ),
             ),
         ],
       ),
@@ -122,119 +124,131 @@ class _ReaderPageState extends State<ReaderPage> {
                     .copyWith(color: scheme.onSurfaceVariant),
               ),
             )
-          : ListView(
-              padding: const EdgeInsets.fromLTRB(14, 8, 14, 28),
-              children: [
-                p.Card(
-                  radius: p.AppCorner.lg,
-                  padding: const EdgeInsets.all(17),
-                  inert: true,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          p.TonalChip(
-                            label: document.category,
-                            color: style!.container,
-                            foregroundColor: style.onContainer,
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Text(
-                              document.date.isEmpty ? '日期未知' : document.date,
+          : Builder(
+              builder: (context) => ListView(
+                padding: pageListPadding(
+                  context,
+                  horizontal: 14,
+                  top: 8,
+                  bottom: 28,
+                ),
+                children: [
+                  p.Card(
+                    radius: p.AppCorner.lg,
+                    padding: EdgeInsets.zero,
+                    inert: true,
+                    child: p.Surface(
+                      color: header!.background,
+                      shape: p.AppShape.all(p.AppCorner.lg),
+                      child: Padding(
+                        padding: const EdgeInsets.all(17),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                p.TonalChip(
+                                  label: document.category,
+                                  color: style!.container,
+                                  foregroundColor: style.onContainer,
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Text(
+                                    document.date.isEmpty
+                                        ? '日期未知'
+                                        : document.date,
+                                    style: p.AppTextStyle.footnote
+                                        .of(context)
+                                        .copyWith(color: header.subText),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 13),
+                            Text(
+                              document.displayTitle,
+                              style: p.AppTextStyle.title2
+                                  .of(context, emphasized: true)
+                                  .copyWith(height: 1.2, color: header.text),
+                            ),
+                            const SizedBox(height: 7),
+                            Text(
+                              document.author.isEmpty
+                                  ? '作者/发帖人未知'
+                                  : '作者/发帖人  ${document.author}',
                               style: p.AppTextStyle.footnote
                                   .of(context)
-                                  .copyWith(color: header!.subText),
+                                  .copyWith(color: header.subText),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
-                      const SizedBox(height: 13),
-                      Text(
-                        document.displayTitle,
-                        style: p.AppTextStyle.title2
-                            .of(context, emphasized: true)
-                            .copyWith(height: 1.2, color: header.text),
-                      ),
-                      const SizedBox(height: 7),
-                      Text(
-                        document.author.isEmpty
-                            ? '作者/发帖人未知'
-                            : '作者/发帖人  ${document.author}',
-                        style: p.AppTextStyle.footnote
-                            .of(context)
-                            .copyWith(color: header.subText),
-                      ),
-                    ],
+                    ),
                   ),
-                ),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Expanded(
-                      child: _ActionButton(
+                  const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      _ActionButton(
                         icon: favorite ? AppGlyphs.starFilled : AppGlyphs.star,
                         label: favorite ? '已收藏' : '收藏',
                         onTap: _toggleFavorite,
                       ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: _ActionButton(
+                      _ActionButton(
                         icon: p.Glyphs.copy,
                         label: '复制正文',
                         onTap: _copyContent,
                       ),
-                    ),
-                    // 贴吧来源的帖子：一键跳转至原帖网页。
-                    if (document.sourceUrl.startsWith(
-                      'https://tieba.baidu.com/p/',
-                    )) ...[
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: _ActionButton(
+                      if (document.sourceUrl.startsWith(
+                        'https://tieba.baidu.com/p/',
+                      ))
+                        _ActionButton(
                           icon: AppGlyphs.openInNew,
                           label: '打开原帖',
                           onTap: () => SystemBridge.openUrl(document.sourceUrl),
                         ),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                  p.Card(
+                    radius: p.AppCorner.lg,
+                    padding: const EdgeInsets.all(17),
+                    inert: true,
+                    child: SelectableTiebaText(
+                      content: document.content,
+                      style: p.AppTextStyle.subheadline
+                          .of(context)
+                          .copyWith(height: 1.65, color: scheme.onSurface),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _NavButton(
+                          label: '上一篇',
+                          enabled: _olderId != null,
+                          onTap: _olderId == null
+                              ? null
+                              : () => _load(_olderId!),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: _NavButton(
+                          label: '下一篇',
+                          enabled: _newerId != null,
+                          onTap: _newerId == null
+                              ? null
+                              : () => _load(_newerId!),
+                        ),
                       ),
                     ],
-                  ],
-                ),
-                const SizedBox(height: 14),
-                p.Card(
-                  radius: p.AppCorner.lg,
-                  padding: const EdgeInsets.all(17),
-                  inert: true,
-                  child: SelectableTiebaText(
-                    content: document.content,
-                    style: p.AppTextStyle.subheadline
-                        .of(context)
-                        .copyWith(height: 1.65, color: scheme.onSurface),
                   ),
-                ),
-                const SizedBox(height: 16),
-                Row(
-                  children: [
-                    Expanded(
-                      child: _NavButton(
-                        label: '上一篇',
-                        enabled: _olderId != null,
-                        onTap: _olderId == null ? null : () => _load(_olderId!),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: _NavButton(
-                        label: '下一篇',
-                        enabled: _newerId != null,
-                        onTap: _newerId == null ? null : () => _load(_newerId!),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
+                ],
+              ),
             ),
     );
   }
@@ -256,17 +270,19 @@ class _ActionButton extends StatelessWidget {
     return p.Card(
       radius: p.AppCorner.lg,
       onPressed: onTap,
-      padding: const EdgeInsets.symmetric(vertical: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
+        mainAxisSize: MainAxisSize.min,
+        spacing: 6,
         children: [
           p.GlyphIcon(icon, size: 18, color: scheme.primary),
-          const SizedBox(width: 6),
-          Text(
-            label,
-            style: p.AppTextStyle.footnote
-                .of(context, emphasized: true)
-                .copyWith(color: scheme.onSurface),
+          Flexible(
+            child: Text(
+              label,
+              style: p.AppTextStyle.footnote
+                  .of(context, emphasized: true)
+                  .copyWith(color: scheme.onSurface),
+            ),
           ),
         ],
       ),

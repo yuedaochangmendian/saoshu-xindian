@@ -86,74 +86,76 @@ class _TiebaUserPageState extends State<TiebaUserPage> {
         title: name.isEmpty ? '用户资料' : name,
         leading: PrismPageBar.backButton(context),
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          p.Card(
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Row(
-                children: [
-                  TiebaAvatar(radius: 26, portrait: portrait, name: name),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          name.isEmpty ? '匿名用户' : name,
-                          style: p.AppTextStyle.body
-                              .of(context, emphasized: true)
-                              .copyWith(color: scheme.onSurface),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          _profile != null
-                              ? 'uid ${_profile!.id}'
-                              : (widget.uid > 0
-                                    ? 'uid ${widget.uid}'
-                                    : '无 uid'),
-                          style: p.AppTextStyle.footnote
-                              .of(context)
-                              .copyWith(color: scheme.onSurfaceVariant),
-                        ),
-                      ],
+      body: Builder(
+        builder: (context) => ListView(
+          padding: pageListPadding(context),
+          children: [
+            p.Card(
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Row(
+                  children: [
+                    TiebaAvatar(radius: 26, portrait: portrait, name: name),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            name.isEmpty ? '匿名用户' : name,
+                            style: p.AppTextStyle.body
+                                .of(context, emphasized: true)
+                                .copyWith(color: scheme.onSurface),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            _profile != null
+                                ? 'uid ${_profile!.id}'
+                                : (widget.uid > 0
+                                      ? 'uid ${widget.uid}'
+                                      : '无 uid'),
+                            style: p.AppTextStyle.footnote
+                                .of(context)
+                                .copyWith(color: scheme.onSurfaceVariant),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
-          ),
-          if (_loading) ...[
-            const SizedBox(height: 20),
-            Center(
-              child: p.ActivityIndicator(
-                size: 22,
-                color: scheme.onSurfaceVariant,
+            if (_loading) ...[
+              const SizedBox(height: 20),
+              Center(
+                child: p.ActivityIndicator(
+                  size: 22,
+                  color: scheme.onSurfaceVariant,
+                ),
               ),
+            ],
+            if (_error != null) ...[
+              const SizedBox(height: 16),
+              Text(
+                _error!,
+                style: p.AppTextStyle.footnote
+                    .of(context)
+                    .copyWith(color: scheme.error),
+              ),
+            ],
+            const SizedBox(height: 24),
+            p.OutlinedButton.icon(
+              onPressed: () {
+                final uri = Uri.parse(
+                  'https://tieba.baidu.com/home/main?un=${Uri.encodeComponent(name)}',
+                );
+                SystemBridge.openUrl(uri.toString());
+              },
+              icon: const p.GlyphIcon(AppGlyphs.openInNew, size: 18),
+              label: const Text('打开 TA 的贴吧主页'),
             ),
           ],
-          if (_error != null) ...[
-            const SizedBox(height: 16),
-            Text(
-              _error!,
-              style: p.AppTextStyle.footnote
-                  .of(context)
-                  .copyWith(color: scheme.error),
-            ),
-          ],
-          const SizedBox(height: 24),
-          p.OutlinedButton.icon(
-            onPressed: () {
-              final uri = Uri.parse(
-                'https://tieba.baidu.com/home/main?un=${Uri.encodeComponent(name)}',
-              );
-              SystemBridge.openUrl(uri.toString());
-            },
-            icon: const p.GlyphIcon(AppGlyphs.openInNew, size: 18),
-            label: const Text('打开 TA 的贴吧主页'),
-          ),
-        ],
+        ),
       ),
     );
   }

@@ -8,6 +8,7 @@ import '../../network/tieba_client.dart';
 import '../../network/tieba_import.dart';
 import '../../services/secure_store.dart';
 import '../../services/system_bridge.dart';
+import '../../widgets/app_filter_chip.dart';
 import '../../widgets/prism_app_bar.dart';
 import '../../widgets/prism_refresh.dart';
 import '../../widgets/tieba_rich_text.dart';
@@ -366,227 +367,208 @@ class _TiebaForumPageState extends State<TiebaForumPage> {
         context,
         title: '网络浏览',
         actions: [
-          p.IconButton(
-            onPressed: loggedIn ? _logout : _showLoginDialog,
-            icon: p.GlyphIcon(loggedIn ? AppGlyphs.logout : AppGlyphs.login, size: 20),
-            tooltip: loggedIn
-                ? (account.isEmpty ? '退出登录' : '已登录：$account（点击退出）')
-                : '贴吧登录',
+          p.AppBarActionButton(
+            data: p.IconButtonData(
+              glyph: loggedIn ? AppGlyphs.logout : AppGlyphs.login,
+              onPressed: loggedIn ? _logout : _showLoginDialog,
+              tooltip: loggedIn
+                  ? (account.isEmpty ? '退出登录' : '已登录：$account（点击退出）')
+                  : '贴吧登录',
+            ),
           ),
-          p.IconButton(
-            onPressed: _showHistory,
-            icon: const p.GlyphIcon(AppGlyphs.history, size: 20),
-            tooltip: '导入历史',
+          p.AppBarActionButton(
+            data: p.IconButtonData(
+              glyph: AppGlyphs.restore,
+              onPressed: _showHistory,
+              tooltip: '导入历史',
+            ),
           ),
         ],
       ),
-      body: NotificationListener<ScrollUpdateNotification>(
-        onNotification: (notification) {
-          // 与其他 dock 页一致：纵向滑动隐藏 dock，横滑（贴吧选择）不触发。
-          if (notification.metrics.axis != Axis.vertical) return false;
-          if (notification.scrollDelta == null) return false;
-          final hidden = AppScope.of(context).dockHidden;
-          final delta = notification.scrollDelta!;
-          if (delta > 6 && notification.metrics.pixels > 60 && !hidden.value) {
-            hidden.value = true;
-          } else if (delta < -6 && hidden.value) {
-            hidden.value = false;
-          }
-          return false;
-        },
-        child: Stack(
+      headerBuilder: (context) => Padding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    '点进主题即可完整浏览（含楼中楼与图片）',
-                    style: p.AppTextStyle.caption2
-                        .of(context)
-                        .copyWith(color: scheme.onSurfaceVariant),
+            Text(
+              '点进主题即可完整浏览（含楼中楼与图片）',
+              style: p.AppTextStyle.caption2
+                  .of(context)
+                  .copyWith(color: scheme.onSurfaceVariant),
+            ),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              children: [
+                for (final forum in _forums)
+                  AppFilterChip(
+                    label: forum,
+                    selected: _forum == forum,
+                    onPressed: () {
+                      setState(() => _forum = forum);
+                      _restoreFromCacheOrReload();
+                    },
                   ),
-                  const SizedBox(height: 10),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: SingleChildScrollView(
-                          scrollDirection: Axis.horizontal,
-                          child: Row(
-                            children: [
-                              for (final forum in _forums)
-                                Padding(
-                                  padding: const EdgeInsets.only(right: 8),
-                                  child: p.Chip(
-                                    label: forum,
-                                    selected: _forum == forum,
-                                    onPressed: () {
-                                      setState(() => _forum = forum);
-                                      _restoreFromCacheOrReload();
-                                    },
-                                  ),
-                                ),
-                            ],
-                          ),
+              ],
+            ),
+            if (_error != null && _threads.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Text(
+                  _error!,
+                  style: p.AppTextStyle.footnote
+                      .of(context)
+                      .copyWith(color: scheme.error),
+                ),
+              ),
+          ],
+        ),
+      ),
+      body: Builder(
+        builder: (context) => NotificationListener<ScrollUpdateNotification>(
+          onNotification: (notification) {
+            if (notification.depth != 0 ||
+                notification.metrics.axis != Axis.vertical) {
+              return false;
+            }
+            final delta = notification.scrollDelta;
+            if (delta == null) return false;
+            final hidden = AppScope.of(context).dockHidden;
+            if (delta > 6 &&
+                notification.metrics.pixels > 60 &&
+                !hidden.value) {
+              hidden.value = true;
+            } else if (delta < -6 && hidden.value) {
+              hidden.value = false;
+            }
+            return false;
+          },
+          child: PrismRefresh(
+            onRefresh: _reload,
+            child: ListView.builder(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: pageListPadding(
+                context,
+                dockInset: true,
+                belowBar: true,
+                top: 0,
+              ),
+              itemCount: _threads.length + 1,
+              itemBuilder: (context, index) {
+                if (index == _threads.length) {
+                  if (!_hasMore && _threads.isNotEmpty) {
+                    return const SizedBox.shrink();
+                  }
+                  if (_threads.isEmpty && !_loading) {
+                    return Padding(
+                      padding: const EdgeInsets.only(top: 60),
+                      child: Center(
+                        child: Text(
+                          _error ?? '下拉即可刷新',
+                          textAlign: TextAlign.center,
+                          style: p.AppTextStyle.footnote
+                              .of(context)
+                              .copyWith(color: scheme.onSurfaceVariant),
                         ),
                       ),
-                    ],
-                  ),
-                  if (_error != null && _threads.isNotEmpty)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 8),
-                      child: Text(
-                        _error!,
-                        style: p.AppTextStyle.footnote
-                            .of(context)
-                            .copyWith(color: scheme.error),
+                    );
+                  }
+                  if (_threads.isNotEmpty && !_loading) {
+                    // build 期间不能直接 setState：下一帧再翻页。
+                    WidgetsBinding.instance.addPostFrameCallback(
+                      (_) => _loadMore(),
+                    );
+                  }
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 24),
+                    child: Center(
+                      child: p.ActivityIndicator(
+                        size: 22,
+                        color: scheme.onSurfaceVariant,
                       ),
                     ),
-                  Expanded(
-                    child: PrismRefresh(
-                      onRefresh: _reload,
-                      child: ListView.builder(
-                        physics: const AlwaysScrollableScrollPhysics(),
-                        padding: EdgeInsets.only(
-                          bottom: context.bottomInset + 16,
+                  );
+                }
+                final thread = _threads[index];
+                final done = _imported.contains(thread.tid);
+                final date = TiebaImporter.networkDate(thread.createTime);
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: p.Card(
+                    onPressed: () async {
+                      await Navigator.of(context).push(
+                        p.CardPageRoute(
+                          builder: (_) => TiebaThreadPage(
+                            fname: _forum,
+                            fid: _forumFid,
+                            tid: thread.tid,
+                          ),
                         ),
-                        itemCount: _threads.length + 1,
-                        itemBuilder: (context, index) {
-                          if (index == _threads.length) {
-                            if (!_hasMore && _threads.isNotEmpty) {
-                              return const SizedBox.shrink();
-                            }
-                            if (_threads.isEmpty && !_loading) {
-                              return Padding(
-                                padding: const EdgeInsets.only(top: 60),
-                                child: Center(
-                                  child: Text(
-                                    _error ?? '下拉即可刷新',
-                                    textAlign: TextAlign.center,
-                                    style: p.AppTextStyle.footnote
-                                        .of(context)
-                                        .copyWith(
-                                          color: scheme.onSurfaceVariant,
-                                        ),
-                                  ),
-                                ),
-                              );
-                            }
-                            if (_threads.isNotEmpty && !_loading) {
-                              // build 期间不能直接 setState：下一帧再翻页。
-                              WidgetsBinding.instance.addPostFrameCallback(
-                                (_) => _loadMore(),
-                              );
-                            }
-                            return Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 24),
-                              child: Center(
-                                child: p.ActivityIndicator(
-                                  size: 22,
-                                  color: scheme.onSurfaceVariant,
-                                ),
-                              ),
-                            );
-                          }
-                          final thread = _threads[index];
-                          final done = _imported.contains(thread.tid);
-                          final date = TiebaImporter.networkDate(
-                            thread.createTime,
-                          );
-                          return Padding(
-                            padding: const EdgeInsets.only(bottom: 8),
-                            child: p.Card(
-                              onPressed: () async {
-                                await Navigator.of(context).push(
-                                  p.CardPageRoute(
-                                    builder: (_) => TiebaThreadPage(
-                                      fname: _forum,
-                                      fid: _forumFid,
-                                      tid: thread.tid,
-                                    ),
-                                  ),
-                                );
-                                // 帖子页内可能刚完成导入：回来即刷新标记。
-                                if (mounted) _refreshImported();
-                              },
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 8,
-                                  vertical: 6,
-                                ),
-                                child: Row(
+                      );
+                      // 帖子页内可能刚完成导入：回来即刷新标记。
+                      if (mounted) _refreshImported();
+                    },
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 6,
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
                                   children: [
+                                    if (thread.authorPortrait.isNotEmpty) ...[
+                                      TiebaAvatar(
+                                        radius: 10,
+                                        portrait: thread.authorPortrait,
+                                        name: thread.author,
+                                      ),
+                                      const SizedBox(width: 6),
+                                    ],
                                     Expanded(
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Row(
-                                            children: [
-                                              if (thread
-                                                  .authorPortrait
-                                                  .isNotEmpty) ...[
-                                                TiebaAvatar(
-                                                  radius: 10,
-                                                  portrait:
-                                                      thread.authorPortrait,
-                                                  name: thread.author,
-                                                ),
-                                                const SizedBox(width: 6),
-                                              ],
-                                              Expanded(
-                                                child: Text(
-                                                  thread.title.isEmpty
-                                                      ? '（无标题）'
-                                                      : thread.title,
-                                                  maxLines: 2,
-                                                  overflow:
-                                                      TextOverflow.ellipsis,
-                                                  style: p.AppTextStyle.footnote
-                                                      .of(
-                                                        context,
-                                                        emphasized: true,
-                                                      )
-                                                      .copyWith(
-                                                        color: done
-                                                            ? scheme
-                                                                  .onSurfaceVariant
-                                                            : scheme.onSurface,
-                                                      ),
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                          const SizedBox(height: 3),
-                                          Text(
-                                            '${thread.author} · 回复 ${thread.replyCount} · 浏览 ${thread.viewCount}'
-                                            '${date.isEmpty ? '' : ' · $date'}'
-                                            '${thread.top ? ' · 置顶' : ''}'
-                                            '${done ? ' · 已导入' : ''}',
-                                            style: p.AppTextStyle.caption2
-                                                .of(context)
-                                                .copyWith(
-                                                  color:
-                                                      scheme.onSurfaceVariant,
-                                                ),
-                                          ),
-                                        ],
+                                      child: Text(
+                                        thread.title.isEmpty
+                                            ? '（无标题）'
+                                            : thread.title,
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: p.AppTextStyle.footnote
+                                            .of(context, emphasized: true)
+                                            .copyWith(
+                                              color: done
+                                                  ? scheme.onSurfaceVariant
+                                                  : scheme.onSurface,
+                                            ),
                                       ),
                                     ),
                                   ],
                                 ),
-                              ),
+                                const SizedBox(height: 3),
+                                Text(
+                                  '${thread.author} · 回复 ${thread.replyCount} · 浏览 ${thread.viewCount}'
+                                  '${date.isEmpty ? '' : ' · $date'}'
+                                  '${thread.top ? ' · 置顶' : ''}'
+                                  '${done ? ' · 已导入' : ''}',
+                                  style: p.AppTextStyle.caption2
+                                      .of(context)
+                                      .copyWith(color: scheme.onSurfaceVariant),
+                                ),
+                              ],
                             ),
-                          );
-                        },
+                          ),
+                        ],
                       ),
                     ),
                   ),
-                ],
-              ),
+                );
+              },
             ),
-          ],
+          ),
         ),
       ),
     );

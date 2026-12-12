@@ -5,6 +5,7 @@ import 'package:prism_ui/prism_ui.dart' as p;
 import '../app.dart';
 import '../data/database.dart';
 import '../data/models.dart';
+import '../widgets/app_filter_chip.dart';
 import '../widgets/document_card.dart';
 import '../widgets/prism_app_bar.dart';
 import '../widgets/app_glyphs.dart';
@@ -117,7 +118,8 @@ class _BrowseSectionState extends State<BrowseSection> {
     if (selected == null || _restoring || _restoreLoading || _filtered) {
       return;
     }
-    final px = offset ??
+    final px =
+        offset ??
         (_scrollController.hasClients
             ? _scrollController.position.pixels
             : (_scrollMemory[selected] ?? 0));
@@ -175,14 +177,12 @@ class _BrowseSectionState extends State<BrowseSection> {
         // 消费即清值：ValueNotifier 同值不通知，残留会让下次点同一
         // 分类静默失效（首页快捷入口"点了没反应"）。
         _scope?.browseJump.value = null;
-        final hit = _values
-            .where((e) => _labelOf(e) == pending)
-            .isNotEmpty;
+        final hit = _values.where((e) => _labelOf(e) == pending).isNotEmpty;
         if (hit) _selected = pending;
       }
       await _resetDocuments(
-          restore: _selected != null &&
-              _scrollMemory.containsKey(_selected));
+        restore: _selected != null && _scrollMemory.containsKey(_selected),
+      );
     }
   }
 
@@ -216,8 +216,9 @@ class _BrowseSectionState extends State<BrowseSection> {
     if (!mounted || seq != _resetSeq) return;
     if (savedPages > 0 && _scrollController.hasClients) {
       _restoring = true;
-      _scrollController.jumpTo(savedPx
-          .clamp(0.0, _scrollController.position.maxScrollExtent));
+      _scrollController.jumpTo(
+        savedPx.clamp(0.0, _scrollController.position.maxScrollExtent),
+      );
       _restoring = false;
     }
     // 正常模式（无保存页数）必须显式载回首页：v4.5.1 把"补载循环"
@@ -247,11 +248,13 @@ class _BrowseSectionState extends State<BrowseSection> {
     final generation = ++_generation;
     setState(() => _loading = true);
     try {
-      final documents = await _db.documentsByCategory(selected,
-          offset: _offset,
-          since: _sinceDate(),
-          until: _untilDate(),
-          forum: _forumFilter);
+      final documents = await _db.documentsByCategory(
+        selected,
+        offset: _offset,
+        since: _sinceDate(),
+        until: _untilDate(),
+        forum: _forumFilter,
+      );
       if (mounted && generation == _generation) {
         setState(() {
           _documents.addAll(documents);
@@ -297,9 +300,13 @@ class _BrowseSectionState extends State<BrowseSection> {
                       onPressed: () => setSheetState(() => year--),
                       icon: const p.GlyphIcon(p.Glyphs.chevronBack),
                     ),
-                    Text('$year',
-                        style: p.AppTextStyle.callout
-                            .of(sheetContext, emphasized: true)),
+                    Text(
+                      '$year',
+                      style: p.AppTextStyle.callout.of(
+                        sheetContext,
+                        emphasized: true,
+                      ),
+                    ),
                     p.IconButton(
                       tooltip: '下一年',
                       onPressed: () => setSheetState(() => year++),
@@ -318,8 +325,10 @@ class _BrowseSectionState extends State<BrowseSection> {
                   children: [
                     for (var month = 1; month <= 12; month++)
                       p.OutlinedButton(
-                        onPressed: () => Navigator.pop(sheetContext,
-                            '$year-${month.toString().padLeft(2, '0')}'),
+                        onPressed: () => Navigator.pop(
+                          sheetContext,
+                          '$year-${month.toString().padLeft(2, '0')}',
+                        ),
                         child: Text('$month 月'),
                       ),
                   ],
@@ -340,12 +349,15 @@ class _BrowseSectionState extends State<BrowseSection> {
     final rows = await _db.forumsForCategory(category);
     if (rows.isEmpty || !mounted) return;
     final forums = <String, int>{
-      for (final r in rows) (r['forum'] ?? '') as String: (r['c'] as int? ?? 0)
+      for (final r in rows) (r['forum'] ?? '') as String: (r['c'] as int? ?? 0),
     };
     final picked = await p.showSheet<String>(
       context: context,
       builder: (_) => _ForumIndexSheet(
-          category: category, forums: forums, selected: _forumFilter),
+        category: category,
+        forums: forums,
+        selected: _forumFilter,
+      ),
     );
     if (picked == null || !mounted) return;
     setState(() {
@@ -392,112 +404,97 @@ class _BrowseSectionState extends State<BrowseSection> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         SizedBox(
-          height: 40,
+          height:
+              MediaQuery.textScalerOf(context)
+                  .scale(16)
+                  .clamp(16.0, double.infinity) +
+              32,
           child: ListView(
+            padding: EdgeInsets.zero,
             scrollDirection: Axis.horizontal,
             children: [
               for (final entry in _values)
                 Padding(
                   padding: const EdgeInsets.only(right: 8),
-                  child: p.Chip(
-                    label: '${_labelOf(entry)} ${entry['c']}',
-                    selected: _selected == _labelOf(entry),
-                    onPressed: () {
-                      _saveProgress();
-                      setState(() {
-                        _selected = _labelOf(entry);
-                        _forumFilter = null;
-                      });
-                      _resetDocuments(restore: true);
-                    },
+                  child: Center(
+                    child: AppFilterChip(
+                      label: '${_labelOf(entry)} ${entry['c']}',
+                      selected: _selected == _labelOf(entry),
+                      onPressed: () {
+                        _saveProgress();
+                        setState(() {
+                          _selected = _labelOf(entry);
+                          _forumFilter = null;
+                        });
+                        _resetDocuments(restore: true);
+                      },
+                    ),
                   ),
                 ),
             ],
           ),
         ),
-        const SizedBox(height: 8),
-        Row(
+        const SizedBox(height: 4),
+        Wrap(
+          spacing: 6,
+          runSpacing: 2,
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            // 年月筛选并入日期图标：点击直接弹日历式年月选择。
             p.IconButton(
+              isSelected: _monthFilter != null,
               onPressed: () async {
                 final picked = await _pickMonth();
-                if (picked != null) _setMonth(picked);
+                if (mounted && picked != null) _setMonth(picked);
               },
-              icon: p.GlyphIcon(AppGlyphs.calendar,
-                  size: 18,
-                  color: _monthFilter != null
-                      ? scheme.primary
-                      : scheme.onSurfaceVariant),
-              tooltip: _monthFilter == null ? '按年月筛选' : '当前 $_monthFilter（点击更换）',
+              icon: const p.GlyphIcon(AppGlyphs.calendar, size: 18),
+              tooltip: _monthFilter == null
+                  ? '按年月筛选'
+                  : '当前 $_monthFilter（点击更换）',
             ),
-            const SizedBox(width: 2),
-            Expanded(
-              child: SizedBox(
-                height: 36,
-                child: ListView(
-                  scrollDirection: Axis.horizontal,
-                  children: [
-                    for (final entry in _rangeOptions.entries)
-                      Padding(
-                        padding: const EdgeInsets.only(right: 6),
-                        child: p.Chip(
-                          label: entry.value,
-                          selected: _rangeDays == entry.key,
-                          onPressed: () {
-                            setState(() {
-                              _rangeDays = entry.key;
-                              _monthFilter = null;
-                            });
-                            _resetDocuments();
-                          },
-                        ),
-                      ),
-                  ],
-                ),
+            for (final entry in _rangeOptions.entries)
+              AppFilterChip(
+                label: entry.value,
+                selected: _monthFilter == null && _rangeDays == entry.key,
+                onPressed: () {
+                  setState(() {
+                    _rangeDays = entry.key;
+                    _monthFilter = null;
+                  });
+                  _resetDocuments();
+                },
               ),
-            ),
-            const SizedBox(width: 6),
-            p.Chip(label: '来源', onPressed: _showForumIndex),
+            AppFilterChip(label: '来源', onPressed: _showForumIndex),
           ],
         ),
         // 筛选摘要：任何生效筛选都显式展示、可单独移除。
         if (_filtered) ...[
-          const SizedBox(height: 8),
-          Row(
+          const SizedBox(height: 4),
+          Wrap(
+            spacing: 6,
+            runSpacing: 2,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              p.GlyphIcon(AppGlyphs.filter,
-                  size: 14, color: scheme.primary),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Wrap(
-                  spacing: 6,
-                  runSpacing: 4,
-                  children: [
-                    if (_forumFilter != null)
-                      p.Chip(
-                        label: _forumFilter!,
-                        onDeleted: () => setState(() {
-                          _forumFilter = null;
-                          _resetDocuments();
-                        }),
-                      ),
-                    if (_monthFilter != null)
-                      p.Chip(
-                        label: _monthFilter!,
-                        onDeleted: () => _setMonth(null),
-                      ),
-                    if (_rangeDays > 0)
-                      p.Chip(
-                        label: '近 $_rangeDays 天',
-                        onDeleted: () => setState(() {
-                          _rangeDays = 0;
-                          _resetDocuments();
-                        }),
-                      ),
-                  ],
+              if (_forumFilter != null)
+                AppFilterChip(
+                  label: _forumFilter!,
+                  onDeleted: () => setState(() {
+                    _forumFilter = null;
+                    _resetDocuments();
+                  }),
                 ),
-              ),
+              if (_monthFilter != null)
+                AppFilterChip(
+                  label: _monthFilter!,
+                  onDeleted: () => _setMonth(null),
+                ),
+              if (_rangeDays > 0)
+                AppFilterChip(
+                  label: _rangeOptions[_rangeDays]!,
+                  onDeleted: () => setState(() {
+                    _rangeDays = 0;
+                    _resetDocuments();
+                  }),
+                ),
               p.TextButton(
                 onPressed: () => setState(() {
                   _forumFilter = null;
@@ -505,7 +502,7 @@ class _BrowseSectionState extends State<BrowseSection> {
                   _rangeDays = 0;
                   _resetDocuments();
                 }),
-                child: const Text('重置', style: TextStyle(fontSize: 12)),
+                child: const Text('重置'),
               ),
             ],
           ),
@@ -515,14 +512,25 @@ class _BrowseSectionState extends State<BrowseSection> {
           child: _documents.isEmpty && _loading
               ? const Center(child: p.ActivityIndicator.page())
               : _documents.isEmpty
-                  ? Center(
-                      child: Text('该分类下暂无内容',
-                          style: p.AppTextStyle.footnote
-                              .of(context)
-                              .copyWith(color: scheme.onSurfaceVariant)))
-                  : ListView.builder(
+              ? Center(
+                  child: Text(
+                    '该分类下暂无内容',
+                    style: p.AppTextStyle.footnote
+                        .of(context)
+                        .copyWith(color: scheme.onSurfaceVariant),
+                  ),
+                )
+              : Stack(
+                  children: [
+                    ListView.builder(
                       controller: _scrollController,
-                      padding: const EdgeInsets.symmetric(vertical: 4),
+                      padding: pageListPadding(
+                        context,
+                        dockInset: true,
+                        belowBar: true,
+                        horizontal: 0,
+                        top: 16,
+                      ),
                       itemCount: _documents.length + 1,
                       itemBuilder: (context, index) {
                         if (index == _documents.length) {
@@ -530,11 +538,12 @@ class _BrowseSectionState extends State<BrowseSection> {
                             return Padding(
                               padding: const EdgeInsets.symmetric(vertical: 14),
                               child: Center(
-                                child: Text('已加载全部 ${_documents.length} 条',
-                                    style: p.AppTextStyle.caption2
-                                        .of(context)
-                                        .copyWith(
-                                            color: scheme.onSurfaceVariant)),
+                                child: Text(
+                                  '已加载全部 ${_documents.length} 条',
+                                  style: p.AppTextStyle.caption2
+                                      .of(context)
+                                      .copyWith(color: scheme.onSurfaceVariant),
+                                ),
                               ),
                             );
                           }
@@ -545,7 +554,8 @@ class _BrowseSectionState extends State<BrowseSection> {
                                   ? const p.ActivityIndicator(size: 22)
                                   : p.OutlinedButton(
                                       onPressed: _loadMore,
-                                      child: const Text('加载更多')),
+                                      child: const Text('加载更多'),
+                                    ),
                             ),
                           );
                         }
@@ -554,15 +564,30 @@ class _BrowseSectionState extends State<BrowseSection> {
                           padding: const EdgeInsets.only(bottom: 10),
                           child: DocumentCard(
                             document: document,
-                            onTap: () =>
-                                Navigator.of(context).push(p.CardPageRoute(
-                              builder: (_) =>
-                                  ReaderPage(documentId: document.id),
-                            )),
+                            onTap: () => Navigator.of(context).push(
+                              p.CardPageRoute(
+                                builder: (_) =>
+                                    ReaderPage(documentId: document.id),
+                              ),
+                            ),
                           ),
                         );
                       },
                     ),
+                    // 卡片滚出时融入筛选区背景，不露出硬切的空白底边。
+                    Positioned(
+                      top: 0,
+                      left: 0,
+                      right: 0,
+                      child: p.FloatingHeader(
+                        backgroundColor: p.Theme.of(context)
+                            .scaffoldBackgroundColor,
+                        fadeStart: 0,
+                        child: const SizedBox(height: 16),
+                      ),
+                    ),
+                  ],
+                ),
         ),
       ],
     );
@@ -574,10 +599,11 @@ class _ForumIndexSheet extends StatefulWidget {
   final String category;
   final Map<String, int> forums;
   final String? selected;
-  const _ForumIndexSheet(
-      {required this.category,
-      required this.forums,
-      required this.selected});
+  const _ForumIndexSheet({
+    required this.category,
+    required this.forums,
+    required this.selected,
+  });
 
   @override
   State<_ForumIndexSheet> createState() => _ForumIndexSheetState();
@@ -589,55 +615,69 @@ class _ForumIndexSheetState extends State<_ForumIndexSheet> {
   @override
   Widget build(BuildContext context) {
     final scheme = context.colorScheme;
-    final entries = widget.forums.entries.where((e) =>
-            _query.isEmpty ||
-            e.key.toLowerCase().contains(_query.toLowerCase())).toList();
+    final entries = widget.forums.entries
+        .where(
+          (e) =>
+              _query.isEmpty ||
+              e.key.toLowerCase().contains(_query.toLowerCase()),
+        )
+        .toList();
     return p.PrismScaffold(
       bar: PrismPageBar.of(context, title: '${widget.category} · 来源'),
-      body: Builder(builder: (context) => Padding(
-        padding: EdgeInsets.only(
-          top: context.appBarInset + 8,
-          bottom: MediaQuery.viewInsetsOf(context).bottom,
-        ),
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
-              child: p.SearchField(
-                hintText:
-                    '在「${widget.category}」的 ${widget.forums.length} 个来源中搜索',
-                onChanged: (v) => setState(() => _query = v),
+      body: Builder(
+        builder: (context) => Padding(
+          padding: EdgeInsets.only(
+            top: context.appBarInset + 8,
+            bottom: MediaQuery.viewInsetsOf(context).bottom,
+          ),
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+                child: p.SearchField(
+                  hintText:
+                      '在「${widget.category}」的 ${widget.forums.length} 个来源中搜索',
+                  onChanged: (v) => setState(() => _query = v),
+                ),
               ),
-            ),
-            Expanded(
-              child: ListView.builder(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                itemCount: entries.length,
-                itemBuilder: (context, i) {
-                  final e = entries[i];
-                  final active = widget.selected == e.key;
-                  return p.Card(
-                    onPressed: () => Navigator.pop(context, e.key),
-                    padding: const EdgeInsets.symmetric(vertical: 6),
-                    child: p.ListRow(
-                      leading: active
-                          ? p.GlyphIcon(p.Glyphs.check,
-                              size: 20, color: scheme.primary)
-                          : const SizedBox(width: 20),
-                      title: Text(e.key,
-                          maxLines: 1, overflow: TextOverflow.ellipsis),
-                      trailing: Text('${e.value}',
+              Expanded(
+                child: ListView.builder(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  itemCount: entries.length,
+                  itemBuilder: (context, i) {
+                    final e = entries[i];
+                    final active = widget.selected == e.key;
+                    return p.Card(
+                      onPressed: () => Navigator.pop(context, e.key),
+                      padding: const EdgeInsets.symmetric(vertical: 6),
+                      child: p.ListRow(
+                        leading: active
+                            ? p.GlyphIcon(
+                                p.Glyphs.check,
+                                size: 20,
+                                color: scheme.primary,
+                              )
+                            : const SizedBox(width: 20),
+                        title: Text(
+                          e.key,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        trailing: Text(
+                          '${e.value}',
                           style: p.AppTextStyle.footnote
                               .of(context)
-                              .copyWith(color: scheme.onSurfaceVariant)),
-                    ),
-                  );
-                },
+                              .copyWith(color: scheme.onSurfaceVariant),
+                        ),
+                      ),
+                    );
+                  },
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
-      )),
+      ),
     );
   }
 }

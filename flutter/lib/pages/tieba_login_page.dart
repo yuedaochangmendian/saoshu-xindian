@@ -85,20 +85,16 @@ class _TiebaLoginPageState extends State<TiebaLoginPage> {
           ),
         ],
       ),
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.all(10),
-            child: Text(
-              '在网页中使用验证码 / 扫码 / 账号密码登录，成功后自动返回应用。',
-              style: p.AppTextStyle.caption2
-                  .of(context)
-                  .copyWith(color: scheme.onSurfaceVariant),
-            ),
-          ),
-          Expanded(child: WebViewWidget(controller: _controller)),
-        ],
+      headerBuilder: (context) => Padding(
+        padding: const EdgeInsets.all(10),
+        child: Text(
+          '在网页中使用验证码 / 扫码 / 账号密码登录，成功后自动返回应用。',
+          style: p.AppTextStyle.caption2
+              .of(context)
+              .copyWith(color: scheme.onSurfaceVariant),
+        ),
       ),
+      body: SafeArea(top: false, child: WebViewWidget(controller: _controller)),
     );
   }
 }

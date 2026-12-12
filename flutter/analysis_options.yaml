@@ -11,6 +11,8 @@ analyzer:
   exclude:
     - build/**
     - android/**
+    # prism_ui 0.1.3 navigation_dock derived copy (GPL-3.0), kept upstream-identical for merges.
+    - lib/widgets/prism_navigation_dock.dart
 include: package:flutter_lints/flutter.yaml
 
 linter:

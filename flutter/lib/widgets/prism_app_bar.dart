@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:prism_ui/icons/icons.dart' as p;
@@ -71,31 +69,32 @@ class PrismPageBar extends StatelessWidget implements PreferredSizeWidget {
       builder: (context) => p.AppBar(
         leading: leading,
         title: Text(title),
-        actions: actions,
+        // FlClash 同款：多个顶栏按钮收进 TonalButtonGroup（共享玻璃底、
+        // 悬停标记滑动），单个按钮保持原样。
+        actions: actions.length > 1
+            ? [p.TonalButtonGroup(children: actions)]
+            : actions,
         centerTitle: centerTitle,
       ),
     );
   }
 }
 
-/// `p.PrismScaffold` 的 body 会把顶栏高度写进 MediaQuery.padding.top；
-/// 列表必须显式使用该值，否则会被浮动顶栏盖住。底部留白区分两种情况：
-/// tab 页面上方有全局 dock（用 `NavigationDock.insetOf`），push 页面没有。
+/// 在 `p.PrismScaffold` 的 body 内调用，取实际浮动顶栏高度。
+/// 底部通过 shell 注入的 `BottomInsetScope` 计入 dock，系统栏只加一次。
 EdgeInsets pageListPadding(
   BuildContext context, {
   bool dockInset = false,
+  bool belowBar = false,
   double horizontal = 16,
   double top = 12,
   double bottom = 16,
 }) {
-  final safe = MediaQuery.paddingOf(context);
-  final foot = dockInset
-      ? math.max(p.NavigationDock.insetOf(context), safe.bottom)
-      : safe.bottom;
   return EdgeInsets.fromLTRB(
     horizontal,
-    safe.top + top,
+    (belowBar ? 0 : context.appBarInset) + top,
     horizontal,
-    foot + bottom,
+    (dockInset ? context.bottomInset : MediaQuery.paddingOf(context).bottom) +
+        bottom,
   );
 }

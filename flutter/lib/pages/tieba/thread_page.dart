@@ -530,147 +530,144 @@ class _TiebaThreadPageState extends State<TiebaThreadPage> {
         title: widget.fname,
         leading: PrismPageBar.backButton(context),
         actions: [
-          p.IconButton(
-            tooltip: _imported
-                ? '已导入本地库'
-                : _importing
-                ? '导入中…'
-                : '导入本地库（选择楼层）',
-            onPressed: _importing || _imported ? null : _showFloorPicker,
-            icon: _importing
-                ? p.ActivityIndicator(size: 18)
-                : p.GlyphIcon(
-                    _imported ? AppGlyphs.checkCircle : AppGlyphs.download,
-                    size: 20,
-                    color: _imported ? scheme.primary : null,
-                  ),
+          p.AppBarActionButton(
+            data: p.IconButtonData(
+              glyph: _imported ? AppGlyphs.checkCircle : AppGlyphs.download,
+              onPressed: _importing || _imported ? null : _showFloorPicker,
+              isLoading: _importing,
+              isSelected: _imported ? true : null,
+              tooltip: _imported
+                  ? '已导入本地库'
+                  : _importing
+                  ? '导入中…'
+                  : '导入本地库（选择楼层）',
+            ),
           ),
-          p.IconButton(
-            tooltip: '打开原帖',
-            onPressed: () =>
-                SystemBridge.openUrl('https://tieba.baidu.com/p/${widget.tid}'),
-            icon: const p.GlyphIcon(AppGlyphs.openInNew, size: 20),
+          p.AppBarActionButton(
+            data: p.IconButtonData(
+              glyph: AppGlyphs.openInNew,
+              onPressed: () => SystemBridge.openUrl(
+                'https://tieba.baidu.com/p/${widget.tid}',
+              ),
+              tooltip: '打开原帖',
+            ),
           ),
         ],
       ),
-      body: Column(
-        children: [
-          Expanded(
-            child: _floors.isEmpty && _error != null
-                ? Center(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          _error!,
-                          textAlign: TextAlign.center,
-                          style: p.AppTextStyle.footnote
-                              .of(context)
-                              .copyWith(color: scheme.onSurfaceVariant),
-                        ),
-                        const SizedBox(height: 12),
-                        p.OutlinedButton(
-                          onPressed: _loadNextPage,
-                          child: const Text('重试'),
-                        ),
-                      ],
+      body: Builder(
+        builder: (context) => _floors.isEmpty && _error != null
+            ? Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      _error!,
+                      textAlign: TextAlign.center,
+                      style: p.AppTextStyle.footnote
+                          .of(context)
+                          .copyWith(color: scheme.onSurfaceVariant),
                     ),
-                  )
-                : ListView.builder(
-                    controller: _scrollController,
-                    padding: const EdgeInsets.fromLTRB(14, 8, 14, 100),
-                    itemCount: _floors.length + (_hasMore ? 2 : 1),
-                    itemBuilder: (context, index) {
-                      // 首项是楼主信息卡（拿到第一页才有内容可填）。
-                      if (index == 0) {
-                        if (meta == null) {
-                          return const Padding(
-                            padding: EdgeInsets.symmetric(vertical: 40),
-                            child: Center(child: p.ActivityIndicator.page()),
-                          );
-                        }
-                        return Padding(
-                          padding: const EdgeInsets.only(bottom: 12),
-                          child: p.Card(
-                            onPressed: () =>
-                                _openUser(0, meta.authorPortrait, meta.author),
-                            child: Padding(
-                              padding: const EdgeInsets.all(16),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
+                    const SizedBox(height: 12),
+                    p.OutlinedButton(
+                      onPressed: _loadNextPage,
+                      child: const Text('重试'),
+                    ),
+                  ],
+                ),
+              )
+            : ListView.builder(
+                controller: _scrollController,
+                padding: pageListPadding(context, horizontal: 14, top: 8),
+                itemCount: _floors.length + (_hasMore ? 2 : 1),
+                itemBuilder: (context, index) {
+                  // 首项是楼主信息卡（拿到第一页才有内容可填）。
+                  if (index == 0) {
+                    if (meta == null) {
+                      return const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 40),
+                        child: Center(child: p.ActivityIndicator.page()),
+                      );
+                    }
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: p.Card(
+                        onPressed: () =>
+                            _openUser(0, meta.authorPortrait, meta.author),
+                        child: Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                meta.title.isEmpty ? '（无标题）' : meta.title,
+                                style: p.AppTextStyle.title3
+                                    .of(context, emphasized: true)
+                                    .copyWith(
+                                      height: 1.25,
+                                      color: scheme.onSurface,
+                                    ),
+                              ),
+                              const SizedBox(height: 8),
+                              Row(
                                 children: [
-                                  Text(
-                                    meta.title.isEmpty ? '（无标题）' : meta.title,
-                                    style: p.AppTextStyle.title3
-                                        .of(context, emphasized: true)
-                                        .copyWith(
-                                          height: 1.25,
-                                          color: scheme.onSurface,
-                                        ),
+                                  TiebaAvatar(
+                                    radius: 11,
+                                    portrait: meta.authorPortrait,
+                                    name: meta.author,
                                   ),
-                                  const SizedBox(height: 8),
-                                  Row(
-                                    children: [
-                                      TiebaAvatar(
-                                        radius: 11,
-                                        portrait: meta.authorPortrait,
-                                        name: meta.author,
-                                      ),
-                                      const SizedBox(width: 6),
-                                      Expanded(
-                                        child: Text(
-                                          '${meta.author} · 回复 ${meta.replyNum}'
-                                          ' · 浏览 ${meta.viewNum}'
-                                          '${date.isEmpty ? '' : ' · $date'}',
-                                          style: p.AppTextStyle.footnote
-                                              .of(context)
-                                              .copyWith(
-                                                color: scheme.onSurfaceVariant,
-                                              ),
-                                        ),
-                                      ),
-                                    ],
+                                  const SizedBox(width: 6),
+                                  Expanded(
+                                    child: Text(
+                                      '${meta.author} · 回复 ${meta.replyNum}'
+                                      ' · 浏览 ${meta.viewNum}'
+                                      '${date.isEmpty ? '' : ' · $date'}',
+                                      style: p.AppTextStyle.footnote
+                                          .of(context)
+                                          .copyWith(
+                                            color: scheme.onSurfaceVariant,
+                                          ),
+                                    ),
                                   ),
                                 ],
                               ),
-                            ),
+                            ],
                           ),
-                        );
-                      }
-                      if (index > _floors.length) {
-                        // 尾部加载行：触底自动翻页；翻页出错给手动重试。
-                        if (_error != null) {
-                          return Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 14),
-                            child: Center(
-                              child: p.OutlinedButton(
-                                onPressed: _loadNextPage,
-                                child: const Text('加载失败，点击重试'),
-                              ),
-                            ),
-                          );
-                        }
-                        if (!_loadingPage) {
-                          // build 期间不能直接 setState：下一帧再翻页。
-                          WidgetsBinding.instance.addPostFrameCallback(
-                            (_) => _loadNextPage(),
-                          );
-                        }
-                        return Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 14),
-                          child: Center(
-                            child: p.ActivityIndicator(
-                              size: 22,
-                              color: scheme.onSurfaceVariant,
-                            ),
+                        ),
+                      ),
+                    );
+                  }
+                  if (index > _floors.length) {
+                    // 尾部加载行：触底自动翻页；翻页出错给手动重试。
+                    if (_error != null) {
+                      return Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        child: Center(
+                          child: p.OutlinedButton(
+                            onPressed: _loadNextPage,
+                            child: const Text('加载失败，点击重试'),
                           ),
-                        );
-                      }
-                      return _buildFloor(_floors[index - 1]);
-                    },
-                  ),
-          ),
-        ],
+                        ),
+                      );
+                    }
+                    if (!_loadingPage) {
+                      // build 期间不能直接 setState：下一帧再翻页。
+                      WidgetsBinding.instance.addPostFrameCallback(
+                        (_) => _loadNextPage(),
+                      );
+                    }
+                    return Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      child: Center(
+                        child: p.ActivityIndicator(
+                          size: 22,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    );
+                  }
+                  return _buildFloor(_floors[index - 1]);
+                },
+              ),
       ),
     );
   }
