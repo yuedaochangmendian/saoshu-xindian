@@ -748,66 +748,54 @@ class _IconRowsState extends State<_IconRows> {
             children: [
               for (var i = 0; i < _iconChoices.length; i++)
                 Expanded(
-                  child: p.PressSurface(
-                    fill: _selected == _iconChoices[i].id
-                        ? scheme.primaryContainer
-                        : scheme.surfaceContainerHigh,
-                    shape: p.AppShape.all(20),
+                  child: Semantics(
+                    label: _iconChoices[i].label,
+                    button: true,
                     selected: _selected == _iconChoices[i].id,
-                    side: BorderSide(
-                      width: 2,
-                      color: _selected == _iconChoices[i].id
-                          ? scheme.primary
-                          : p.Colors.transparent,
-                    ),
-                    onPressed: _applying ? null : () => _apply(_iconChoices[i]),
-                    padding: const EdgeInsets.all(3),
-                    child: Column(
-                      children: [
-                        Stack(
-                          children: [
-                            ClipRSuperellipse(
-                              borderRadius: BorderRadius.circular(20),
-                              child: Image.asset(
-                                _iconChoices[i].asset,
-                                width: 64,
-                                height: 64,
-                              ),
+                    child: p.PressSurface(
+                      // 只显示图标本身：无文字标题、无灰色底，未选中项保持透明。
+                      fill: p.Colors.transparent,
+                      shape: p.AppShape.all(20),
+                      selected: _selected == _iconChoices[i].id,
+                      side: BorderSide(
+                        width: 2,
+                        color: _selected == _iconChoices[i].id
+                            ? scheme.primary
+                            : p.Colors.transparent,
+                      ),
+                      onPressed: _applying
+                          ? null
+                          : () => _apply(_iconChoices[i]),
+                      padding: const EdgeInsets.all(3),
+                      child: Stack(
+                        children: [
+                          ClipRSuperellipse(
+                            borderRadius: BorderRadius.circular(20),
+                            child: Image.asset(
+                              _iconChoices[i].asset,
+                              width: 64,
+                              height: 64,
                             ),
-                            if (_selected == _iconChoices[i].id)
-                              Positioned(
-                                right: 0,
-                                top: 0,
-                                child: p.Surface(
-                                  color: scheme.primary,
-                                  shape: p.AppShape.circle,
-                                  child: Padding(
-                                    padding: const EdgeInsets.all(2),
-                                    child: p.GlyphIcon(
-                                      p.Glyphs.check,
-                                      size: 12,
-                                      color: scheme.onPrimary,
-                                    ),
+                          ),
+                          if (_selected == _iconChoices[i].id)
+                            Positioned(
+                              right: 0,
+                              top: 0,
+                              child: p.Surface(
+                                color: scheme.primary,
+                                shape: p.AppShape.circle,
+                                child: Padding(
+                                  padding: const EdgeInsets.all(2),
+                                  child: p.GlyphIcon(
+                                    p.Glyphs.check,
+                                    size: 12,
+                                    color: scheme.onPrimary,
                                   ),
                                 ),
                               ),
-                          ],
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          _iconChoices[i].label,
-                          style: p.AppTextStyle.caption2
-                              .of(
-                                context,
-                                emphasized: _selected == _iconChoices[i].id,
-                              )
-                              .copyWith(
-                                color: _selected == _iconChoices[i].id
-                                    ? scheme.onPrimaryContainer
-                                    : scheme.onSurfaceVariant,
-                              ),
-                        ),
-                      ],
+                            ),
+                        ],
+                      ),
                     ),
                   ),
                 ),

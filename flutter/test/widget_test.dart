@@ -192,17 +192,17 @@ void main() {
         _scope(tester).tabIndex.value = 4;
         await _settle(tester);
         final settings = find.byType(SettingsPage);
-        final icon = find.text('蓝脊');
+        final anchor = find.text('从本地导入');
         await tester.scrollUntilVisible(
-          icon,
+          anchor,
           150,
           scrollable: find.descendant(
             of: settings,
             matching: find.byType(Scrollable),
           ),
         );
-        expect(icon, findsOneWidget);
-        // 四个图标选择面：仅选中项描边不透明（主题色板透明底无描边）。
+        expect(anchor, findsOneWidget);
+        // 四个图标选择面：只显示图标（无标题、无灰底），仅选中项描边不透明。
         final iconSurfaces = tester
             .widgetList<p.PressSurface>(
               find.descendant(
