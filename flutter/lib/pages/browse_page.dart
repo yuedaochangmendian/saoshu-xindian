@@ -50,12 +50,8 @@ class _BrowseSectionState extends State<BrowseSection> {
   /// 按月筛选（'yyyy-MM'）；非空时区间筛选失效（两者互斥）。
   String? _monthFilter;
 
-  /// 来源（贴吧/站点）过滤，来自「来源索引」面板。
-  String? _forumFilter;
-
   /// 是否有生效中的筛选（筛选态下分页进度无跨会话意义，不持久化）。
-  bool get _filtered =>
-      _forumFilter != null || _monthFilter != null || _rangeDays > 0;
+  bool get _filtered => _monthFilter != null || _rangeDays > 0;
   final List<Document> _documents = [];
   int _offset = 0;
   bool _hasMore = true;
@@ -253,7 +249,6 @@ class _BrowseSectionState extends State<BrowseSection> {
         offset: _offset,
         since: _sinceDate(),
         until: _untilDate(),
-        forum: _forumFilter,
       );
       if (mounted && generation == _generation) {
         setState(() {
@@ -342,30 +337,6 @@ class _BrowseSectionState extends State<BrowseSection> {
     return result;
   }
 
-  /// 「来源索引」：当前分类下所有来源贴吧/站点（按条数排序，可搜索）。
-  Future<void> _showForumIndex() async {
-    final category = _selected;
-    if (category == null) return;
-    final rows = await _db.forumsForCategory(category);
-    if (rows.isEmpty || !mounted) return;
-    final forums = <String, int>{
-      for (final r in rows) (r['forum'] ?? '') as String: (r['c'] as int? ?? 0),
-    };
-    final picked = await p.showSheet<String>(
-      context: context,
-      builder: (_) => _ForumIndexSheet(
-        category: category,
-        forums: forums,
-        selected: _forumFilter,
-      ),
-    );
-    if (picked == null || !mounted) return;
-    setState(() {
-      _forumFilter = picked == _forumFilter ? null : picked;
-    });
-    _resetDocuments();
-  }
-
   String? _sinceDate() {
     if (_monthFilter != null) return '$_monthFilter-01';
     if (_rangeDays <= 0) return null;
@@ -426,7 +397,6 @@ class _BrowseSectionState extends State<BrowseSection> {
                         _saveProgress();
                         setState(() {
                           _selected = _labelOf(entry);
-                          _forumFilter = null;
                         });
                         _resetDocuments(restore: true);
                       },
@@ -466,7 +436,6 @@ class _BrowseSectionState extends State<BrowseSection> {
                   _resetDocuments();
                 },
               ),
-            AppFilterChip(label: '来源', dense: true, onPressed: _showForumIndex),
           ],
         ),
         // 筛选摘要：任何生效筛选都显式展示、可单独移除。
@@ -477,15 +446,6 @@ class _BrowseSectionState extends State<BrowseSection> {
             runSpacing: 0,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              if (_forumFilter != null)
-                AppFilterChip(
-                  label: _forumFilter!,
-                  dense: true,
-                  onDeleted: () => setState(() {
-                    _forumFilter = null;
-                    _resetDocuments();
-                  }),
-                ),
               if (_monthFilter != null)
                 AppFilterChip(
                   label: _monthFilter!,
@@ -503,7 +463,6 @@ class _BrowseSectionState extends State<BrowseSection> {
                 ),
               p.TextButton(
                 onPressed: () => setState(() {
-                  _forumFilter = null;
                   _monthFilter = null;
                   _rangeDays = 0;
                   _resetDocuments();
@@ -596,94 +555,6 @@ class _BrowseSectionState extends State<BrowseSection> {
                 ),
         ),
       ],
-    );
-  }
-}
-
-/// 来源索引面板：分类下来源列表（条数降序），顶部搜索过滤，点击选定/再点取消。
-class _ForumIndexSheet extends StatefulWidget {
-  final String category;
-  final Map<String, int> forums;
-  final String? selected;
-  const _ForumIndexSheet({
-    required this.category,
-    required this.forums,
-    required this.selected,
-  });
-
-  @override
-  State<_ForumIndexSheet> createState() => _ForumIndexSheetState();
-}
-
-class _ForumIndexSheetState extends State<_ForumIndexSheet> {
-  String _query = '';
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = context.colorScheme;
-    final entries = widget.forums.entries
-        .where(
-          (e) =>
-              _query.isEmpty ||
-              e.key.toLowerCase().contains(_query.toLowerCase()),
-        )
-        .toList();
-    return p.PrismScaffold(
-      bar: PrismPageBar.of(context, title: '${widget.category} · 来源'),
-      body: Builder(
-        builder: (context) => Padding(
-          padding: EdgeInsets.only(
-            top: context.appBarInset + 8,
-            bottom: MediaQuery.viewInsetsOf(context).bottom,
-          ),
-          child: Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
-                child: p.SearchField(
-                  hintText:
-                      '在「${widget.category}」的 ${widget.forums.length} 个来源中搜索',
-                  onChanged: (v) => setState(() => _query = v),
-                ),
-              ),
-              Expanded(
-                child: ListView.builder(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  itemCount: entries.length,
-                  itemBuilder: (context, i) {
-                    final e = entries[i];
-                    final active = widget.selected == e.key;
-                    return p.Card(
-                      onPressed: () => Navigator.pop(context, e.key),
-                      padding: const EdgeInsets.symmetric(vertical: 6),
-                      child: p.ListRow(
-                        leading: active
-                            ? p.GlyphIcon(
-                                p.Glyphs.check,
-                                size: 20,
-                                color: scheme.primary,
-                              )
-                            : const SizedBox(width: 20),
-                        title: Text(
-                          e.key,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        trailing: Text(
-                          '${e.value}',
-                          style: p.AppTextStyle.footnote
-                              .of(context)
-                              .copyWith(color: scheme.onSurfaceVariant),
-                        ),
-                      ),
-                    );
-                  },
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
     );
   }
 }

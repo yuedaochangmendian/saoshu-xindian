@@ -11,30 +11,36 @@ import 'package:prism_ui/prism_ui.dart' as p;
 class PrismPageBar extends StatelessWidget implements PreferredSizeWidget {
   const PrismPageBar({
     super.key,
-    required this.title,
+    this.title,
+    this.titleWidget,
     this.actions = const [],
     this.leading,
     this.centerTitle = false,
     this.isCompact = false,
     this.loading,
-  });
+    this.titleSpacing,
+  }) : assert(title != null || titleWidget != null);
 
   /// 页面级快捷构造：从上下文推导紧凑布局（ViewScope 由 PrismApp.builder 提供）。
   static PrismPageBar of(
     BuildContext context, {
-    required String title,
+    String? title,
+    Widget? titleWidget,
     List<Widget> actions = const [],
     Widget? leading,
     bool centerTitle = false,
     ValueListenable<bool>? loading,
+    double? titleSpacing,
   }) {
     return PrismPageBar(
       title: title,
+      titleWidget: titleWidget,
       actions: actions,
       leading: leading,
       centerTitle: centerTitle,
       isCompact: p.isCompactBar(context, p.ViewScope.isMobileOf(context)),
       loading: loading,
+      titleSpacing: titleSpacing,
     );
   }
 
@@ -49,12 +55,14 @@ class PrismPageBar extends StatelessWidget implements PreferredSizeWidget {
 
   static final ValueNotifier<bool> _idleLoading = ValueNotifier<bool>(false);
 
-  final String title;
+  final String? title;
+  final Widget? titleWidget;
   final List<Widget> actions;
   final Widget? leading;
   final bool centerTitle;
   final bool isCompact;
   final ValueListenable<bool>? loading;
+  final double? titleSpacing;
 
   @override
   Size get preferredSize =>
@@ -68,13 +76,14 @@ class PrismPageBar extends StatelessWidget implements PreferredSizeWidget {
       loading: loading ?? _idleLoading,
       builder: (context) => p.AppBar(
         leading: leading,
-        title: Text(title),
+        title: titleWidget ?? Text(title!),
         // FlClash 同款分组胶囊，但不使用上游 TonalButtonGroup 的 ElasticPress：
         // 拖动按钮时弹性位移会被顶栏 ClipRect 截断、并被淡出遮罩盖住下半截。
         actions: actions.length > 1
             ? [_BarActionGroup(actions: actions)]
             : actions,
         centerTitle: centerTitle,
+        titleSpacing: titleSpacing,
       ),
     );
   }

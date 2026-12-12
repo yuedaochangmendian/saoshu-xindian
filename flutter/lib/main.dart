@@ -8,6 +8,7 @@ import 'l10n/prism_ui_zh.dart';
 import 'prefs.dart';
 import 'network/tieba_client.dart';
 import 'services/secure_store.dart';
+import 'services/system_bridge.dart';
 import 'theme.dart';
 
 Future<void> main() async {
@@ -24,6 +25,11 @@ Future<void> main() async {
       await prefs.setString(key, value);
     }
   });
+  // 默认桌面图标为「灰页」：从未选过图标的设备（含从旧版升级）一次性切过去。
+  if (prefs.getString('launcher_icon') == null) {
+    await prefs.setString('launcher_icon', 'reading');
+    await SystemBridge.setLauncherIcon('LauncherReading');
+  }
   runApp(SaoshuApp(prefs: prefs));
 }
 

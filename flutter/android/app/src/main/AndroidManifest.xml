@@ -30,7 +30,7 @@
              主 activity 不带 LAUNCHER intent-filter，避免出现重复图标。 -->
         <activity-alias
             android:name=".LauncherDefault"
-            android:enabled="true"
+            android:enabled="false"
             android:icon="@mipmap/ic_launcher"
             android:roundIcon="@mipmap/ic_launcher_round"
             android:label="扫书新典"
@@ -69,7 +69,7 @@
         </activity-alias>
         <activity-alias
             android:name=".LauncherReading"
-            android:enabled="false"
+            android:enabled="true"
             android:icon="@mipmap/ic_launcher_reading"
             android:roundIcon="@mipmap/ic_launcher_reading_round"
             android:label="扫书新典"
@@ -95,7 +95,8 @@
         <intent>
             <action android:name="android.intent.action.OPEN_DOCUMENT"/>
             <data android:mimeType="image/*"/>
-        </intent>
+        </intent>
+
         <intent>
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>

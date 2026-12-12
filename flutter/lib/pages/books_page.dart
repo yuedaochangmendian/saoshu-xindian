@@ -8,7 +8,7 @@ import 'glossary_page.dart';
 
 /// 书库：分类浏览 / 名词解释 两个并列视图。
 ///
-/// 页签与 dock 随纵向滑动隐藏，切换页签立即回显。
+/// 切换器与页面标题同级（顶栏 title 位），不再占单独一行。
 class BooksPage extends StatefulWidget {
   const BooksPage({super.key});
 
@@ -64,48 +64,38 @@ class _BooksPageState extends State<BooksPage> {
   @override
   Widget build(BuildContext context) {
     return p.PrismScaffold(
-      bar: PrismPageBar.of(context, title: '书库'),
-      headerBuilder: (context) => Padding(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-        child: ValueListenableBuilder<bool>(
-          valueListenable: AppScope.of(context).dockHidden,
-          builder: (context, hidden, child) => context.disableAnimations
-              ? (hidden ? const SizedBox.shrink() : child!)
-              : p.AnimatedVisibility.bottomNavigation(
-                  visible: !hidden,
-                  child: child!,
-                ),
-          child: Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: p.SegmentedControl<int>(
-              segments: _segments,
-              value: _index,
-              onChanged: _select,
-            ),
-          ),
+      // 分类浏览/名词解释 升到顶栏 title 位，与「书库」同级（书库由 dock 标注）。
+      bar: PrismPageBar.of(
+        context,
+        titleWidget: p.SegmentedControl<int>(
+          segments: _segments,
+          value: _index,
+          onChanged: _select,
         ),
+        titleSpacing: 16,
       ),
-      body: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
-        child: NotificationListener<ScrollUpdateNotification>(
-          onNotification: (notification) {
-            // 横向滚动分类不改变 dock 与页签的可见状态。
-            if (notification.metrics.axis != Axis.vertical) return false;
-            final delta = notification.scrollDelta;
-            if (delta == null) return false;
-            final hidden = AppScope.of(context).dockHidden;
-            if (delta > 6 &&
-                notification.metrics.pixels > 60 &&
-                !hidden.value) {
-              hidden.value = true;
-            } else if (delta < -6 && hidden.value) {
-              hidden.value = false;
-            }
-            return false;
-          },
-          child: p.FadeBox(
-            alignment: Alignment.topCenter,
-            child: _pageFor(_index),
+      body: Builder(
+        builder: (context) => Padding(
+          padding: EdgeInsets.fromLTRB(16, context.appBarInset + 4, 16, 0),
+          child: NotificationListener<ScrollUpdateNotification>(
+            onNotification: (notification) {
+              if (notification.metrics.axis != Axis.vertical) return false;
+              final delta = notification.scrollDelta;
+              if (delta == null) return false;
+              final hidden = AppScope.of(context).dockHidden;
+              if (delta > 6 &&
+                  notification.metrics.pixels > 60 &&
+                  !hidden.value) {
+                hidden.value = true;
+              } else if (delta < -6 && hidden.value) {
+                hidden.value = false;
+              }
+              return false;
+            },
+            child: p.FadeBox(
+              alignment: Alignment.topCenter,
+              child: _pageFor(_index),
+            ),
           ),
         ),
       ),

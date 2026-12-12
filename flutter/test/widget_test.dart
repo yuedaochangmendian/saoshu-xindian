@@ -166,7 +166,7 @@ void main() {
         await _settle(tester);
         final browse = find.byType(BrowseSection);
         final bounds = tester.getRect(browse);
-        for (final label in ['不限', '近 30 天', '近 3 个月', '近 1 年', '来源']) {
+        for (final label in ['不限', '近 30 天', '近 3 个月', '近 1 年']) {
           final text = find.descendant(of: browse, matching: find.text(label));
           final chip = find.ancestor(
             of: text,
@@ -234,7 +234,11 @@ void main() {
     tester.view.viewInsets = const FakeViewPadding(bottom: 300);
     _push(tester, const SearchPage());
     await _settle(tester);
-    _expectBelowBar(tester, '搜索', find.byType(p.SearchField));
+    _expectBelowBar(
+      tester,
+      find.widgetWithText(PrismPageBar, '搜索'),
+      find.byType(p.SearchField),
+    );
     expect(
       tester
           .getTopLeft(
@@ -253,8 +257,14 @@ void main() {
 
     _scope(tester).tabIndex.value = 2;
     await _settle(tester);
-    _expectBelowBar(tester, '网络浏览', find.text('yy小说吧'));
-    _expectBelowBar(tester, '网络浏览', find.text('哀伤雪刃'));
+    final forumBar = find.ancestor(
+      of: find.descendant(
+        of: find.byType(TiebaForumPage),
+        matching: find.text('yy小说吧'),
+      ),
+      matching: find.byType(PrismPageBar),
+    );
+    _expectBelowBar(tester, forumBar, find.text('点进主题即可完整浏览（含楼中楼与图片）'));
     expect(find.byType(TiebaForumPage), findsOneWidget);
     expect(tester.takeException(), isNull);
 
@@ -262,7 +272,7 @@ void main() {
     await _settle(tester);
     _expectBelowBar(
       tester,
-      '正文详情',
+      find.widgetWithText(PrismPageBar, '正文详情'),
       find.descendant(of: find.byType(ReaderPage), matching: find.text(_title)),
     );
     expect(find.byTooltip('复制正文'), findsOneWidget);
@@ -272,7 +282,11 @@ void main() {
 
     _push(tester, const TiebaUserPage(uid: 0, portrait: '', name: '布局测试用户'));
     await _settle(tester);
-    _expectBelowBar(tester, '布局测试用户', find.text('无 uid'));
+    _expectBelowBar(
+      tester,
+      find.widgetWithText(PrismPageBar, '布局测试用户'),
+      find.text('无 uid'),
+    );
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
   });
@@ -332,7 +346,7 @@ void main() {
   });
 
   testWidgets(
-    'reduced motion hides and restores the dock and books tabs immediately',
+    'reduced motion hides and restores the dock immediately, bar tabs stay',
     (tester) async {
       tester.platformDispatcher.accessibilityFeaturesTestValue =
           const FakeAccessibilityFeatures(disableAnimations: true);
@@ -344,6 +358,7 @@ void main() {
       scope.tabIndex.value = 1;
       await _settle(tester);
       final dock = find.byType(NavigationDock);
+      // 分类浏览/名词解释已升到顶栏，不再随滑动隐藏。
       final tab = find.text('分类浏览');
       final date = find.text('近 3 个月');
       final originalDateTop = tester.getTopLeft(date).dy;
@@ -351,8 +366,8 @@ void main() {
       expect(tab, findsOneWidget);
       scope.dockHidden.value = true;
       await tester.pump();
-      expect(tab, findsNothing);
-      expect(tester.getTopLeft(date).dy, lessThan(originalDateTop));
+      expect(tab, findsOneWidget);
+      expect(tester.getTopLeft(date).dy, originalDateTop);
       expect(tester.getTopLeft(dock).dy, greaterThan(dockTop));
       scope.dockHidden.value = false;
       await tester.pump();
@@ -471,8 +486,7 @@ void _push(WidgetTester tester, Widget page) =>
 
 void _pop(WidgetTester tester) => _navigator(tester).pop();
 
-void _expectBelowBar(WidgetTester tester, String title, Finder child) {
-  final bar = find.widgetWithText(PrismPageBar, title);
+void _expectBelowBar(WidgetTester tester, Finder bar, Finder child) {
   expect(
     tester.getTopLeft(child).dy,
     greaterThanOrEqualTo(tester.getBottomRight(bar).dy + 4),

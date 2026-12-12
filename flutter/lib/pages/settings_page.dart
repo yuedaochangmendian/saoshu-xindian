@@ -707,7 +707,7 @@ class _IconRowsState extends State<_IconRows> {
     if (_iconLoaded) return;
     _iconLoaded = true;
     _selected =
-        AppScope.of(context).prefs.getString('launcher_icon') ?? 'default';
+        AppScope.of(context).prefs.getString('launcher_icon') ?? 'reading';
   }
 
   Future<void> _apply(_IconChoice choice) async {

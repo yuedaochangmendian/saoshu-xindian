@@ -8,7 +8,6 @@ import '../../network/tieba_client.dart';
 import '../../network/tieba_import.dart';
 import '../../services/secure_store.dart';
 import '../../services/system_bridge.dart';
-import '../../widgets/app_filter_chip.dart';
 import '../../widgets/prism_app_bar.dart';
 import '../../widgets/prism_refresh.dart';
 import '../../widgets/tieba_rich_text.dart';
@@ -365,7 +364,17 @@ class _TiebaForumPageState extends State<TiebaForumPage> {
     return p.PrismScaffold(
       bar: PrismPageBar.of(
         context,
-        title: '网络浏览',
+        // 两个贴吧做成与「网络浏览」同级的顶栏切换器（网络浏览由 dock 标注）。
+        titleWidget: p.SegmentedControl<String>(
+          segments: [for (final forum in _forums) (forum, forum)],
+          value: _forum,
+          onChanged: (forum) {
+            if (forum == _forum) return;
+            setState(() => _forum = forum);
+            _restoreFromCacheOrReload();
+          },
+        ),
+        titleSpacing: 16,
         actions: [
           p.AppBarActionButton(
             data: p.IconButtonData(
@@ -396,25 +405,9 @@ class _TiebaForumPageState extends State<TiebaForumPage> {
                   .of(context)
                   .copyWith(color: scheme.onSurfaceVariant),
             ),
-            const SizedBox(height: 10),
-            Wrap(
-              spacing: 8,
-              runSpacing: 4,
-              children: [
-                for (final forum in _forums)
-                  AppFilterChip(
-                    label: forum,
-                    selected: _forum == forum,
-                    onPressed: () {
-                      setState(() => _forum = forum);
-                      _restoreFromCacheOrReload();
-                    },
-                  ),
-              ],
-            ),
             if (_error != null && _threads.isNotEmpty)
               Padding(
-                padding: const EdgeInsets.only(bottom: 8),
+                padding: const EdgeInsets.only(top: 8),
                 child: Text(
                   _error!,
                   style: p.AppTextStyle.footnote
