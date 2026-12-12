@@ -404,21 +404,23 @@ class _BrowseSectionState extends State<BrowseSection> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         SizedBox(
+          // 压缩后的分类行：dense 芯片 32dp 视觉高度 + 纵向留白。
           height:
               MediaQuery.textScalerOf(context)
-                  .scale(16)
-                  .clamp(16.0, double.infinity) +
-              32,
+                  .scale(12)
+                  .clamp(12.0, double.infinity) +
+              30,
           child: ListView(
             padding: EdgeInsets.zero,
             scrollDirection: Axis.horizontal,
             children: [
               for (final entry in _values)
                 Padding(
-                  padding: const EdgeInsets.only(right: 8),
+                  padding: const EdgeInsets.only(right: 6),
                   child: Center(
                     child: AppFilterChip(
                       label: '${_labelOf(entry)} ${entry['c']}',
+                      dense: true,
                       selected: _selected == _labelOf(entry),
                       onPressed: () {
                         _saveProgress();
@@ -434,10 +436,10 @@ class _BrowseSectionState extends State<BrowseSection> {
             ],
           ),
         ),
-        const SizedBox(height: 4),
+        const SizedBox(height: 2),
         Wrap(
-          spacing: 6,
-          runSpacing: 2,
+          spacing: 4,
+          runSpacing: 0,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             p.IconButton(
@@ -454,6 +456,7 @@ class _BrowseSectionState extends State<BrowseSection> {
             for (final entry in _rangeOptions.entries)
               AppFilterChip(
                 label: entry.value,
+                dense: true,
                 selected: _monthFilter == null && _rangeDays == entry.key,
                 onPressed: () {
                   setState(() {
@@ -463,20 +466,21 @@ class _BrowseSectionState extends State<BrowseSection> {
                   _resetDocuments();
                 },
               ),
-            AppFilterChip(label: '来源', onPressed: _showForumIndex),
+            AppFilterChip(label: '来源', dense: true, onPressed: _showForumIndex),
           ],
         ),
         // 筛选摘要：任何生效筛选都显式展示、可单独移除。
         if (_filtered) ...[
-          const SizedBox(height: 4),
+          const SizedBox(height: 2),
           Wrap(
-            spacing: 6,
-            runSpacing: 2,
+            spacing: 4,
+            runSpacing: 0,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               if (_forumFilter != null)
                 AppFilterChip(
                   label: _forumFilter!,
+                  dense: true,
                   onDeleted: () => setState(() {
                     _forumFilter = null;
                     _resetDocuments();
@@ -485,11 +489,13 @@ class _BrowseSectionState extends State<BrowseSection> {
               if (_monthFilter != null)
                 AppFilterChip(
                   label: _monthFilter!,
+                  dense: true,
                   onDeleted: () => _setMonth(null),
                 ),
               if (_rangeDays > 0)
                 AppFilterChip(
                   label: _rangeOptions[_rangeDays]!,
+                  dense: true,
                   onDeleted: () => setState(() {
                     _rangeDays = 0;
                     _resetDocuments();
@@ -507,7 +513,7 @@ class _BrowseSectionState extends State<BrowseSection> {
             ],
           ),
         ],
-        const SizedBox(height: 8),
+        const SizedBox(height: 4),
         Expanded(
           child: _documents.isEmpty && _loading
               ? const Center(child: p.ActivityIndicator.page())

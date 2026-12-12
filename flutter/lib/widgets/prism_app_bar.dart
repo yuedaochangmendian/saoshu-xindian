@@ -69,12 +69,36 @@ class PrismPageBar extends StatelessWidget implements PreferredSizeWidget {
       builder: (context) => p.AppBar(
         leading: leading,
         title: Text(title),
-        // FlClash 同款：多个顶栏按钮收进 TonalButtonGroup（共享玻璃底、
-        // 悬停标记滑动），单个按钮保持原样。
+        // FlClash 同款分组胶囊，但不使用上游 TonalButtonGroup 的 ElasticPress：
+        // 拖动按钮时弹性位移会被顶栏 ClipRect 截断、并被淡出遮罩盖住下半截。
         actions: actions.length > 1
-            ? [p.TonalButtonGroup(children: actions)]
+            ? [_BarActionGroup(actions: actions)]
             : actions,
         centerTitle: centerTitle,
+      ),
+    );
+  }
+}
+
+/// 顶栏多按钮组：共享一枚胶囊底，按钮之间不留缝；无弹性按压位移，
+/// 拖动时按钮本体不动（避免被顶栏裁剪出"半截遮罩"）。
+class _BarActionGroup extends StatelessWidget {
+  const _BarActionGroup({required this.actions});
+
+  final List<Widget> actions;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = context.colorScheme;
+    return DecoratedBox(
+      decoration: ShapeDecoration(
+        color: context.raisedSurfaceLevel.colorOf(scheme),
+        shape: p.AppShape.full,
+      ),
+      child: p.TonalButtonTheme(
+        grouped: true,
+        size: p.TonalButtonSize.bar,
+        child: Row(mainAxisSize: MainAxisSize.min, children: actions),
       ),
     );
   }

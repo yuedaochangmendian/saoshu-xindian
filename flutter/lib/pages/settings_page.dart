@@ -132,7 +132,7 @@ class _BackupRowsState extends State<_BackupRows> {
   void _syncAfterRestore(AppScope scope) {
     scope.favorites.reload();
     scope.setHaptic(scope.prefs.getBool('haptic_enabled') ?? false);
-    scope.changeTheme(scope.prefs.getString('theme_id') ?? 'teal');
+    scope.changeTheme(scope.prefs.getString('theme_id') ?? defaultThemeId);
   }
 
   Future<void> _run(Future<String> Function() action) async {
@@ -370,35 +370,43 @@ class _BackupRowsState extends State<_BackupRows> {
   Widget build(BuildContext context) {
     final prefs = AppScope.of(context).prefs;
     final hasWebDav = (prefs.getString('webdav_server') ?? '').isNotEmpty;
+    // 组内四行共用一张分组卡：首行上圆角、末行下圆角、行间分隔线。
+    final rows = <Widget>[
+      ConfigRow.open(
+        glyph: AppGlyphs.download,
+        title: '备份到本机',
+        subtitle: '收藏 / 简记 / 设置快照，另存公共下载目录',
+        onTap: _busy ? null : _localBackup,
+      ),
+      ConfigRow.open(
+        glyph: AppGlyphs.restore,
+        title: '从本机恢复',
+        subtitle: '选择本地备份文件恢复',
+        onTap: _busy ? null : _localRestore,
+      ),
+      ConfigRow.open(
+        glyph: AppGlyphs.cloudUpload,
+        title: '上传备份到 WebDAV',
+        subtitle: hasWebDav
+            ? (prefs.getString('webdav_server') ?? '')
+            : '未配置服务器，点击填写',
+        onTap: _busy ? null : () => _webdavFlow(restore: false),
+      ),
+      ConfigRow.open(
+        glyph: AppGlyphs.cloudDownload,
+        title: '从 WebDAV 恢复',
+        subtitle: '列出云端备份并选择恢复',
+        onTap: _busy ? null : () => _webdavFlow(restore: true),
+      ),
+    ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        ConfigRow.open(
-          glyph: AppGlyphs.download,
-          title: '备份到本机',
-          subtitle: '收藏 / 简记 / 设置快照，另存公共下载目录',
-          onTap: _busy ? null : _localBackup,
-        ),
-        ConfigRow.open(
-          glyph: AppGlyphs.restore,
-          title: '从本机恢复',
-          subtitle: '选择本地备份文件恢复',
-          onTap: _busy ? null : _localRestore,
-        ),
-        ConfigRow.open(
-          glyph: AppGlyphs.cloudUpload,
-          title: '上传备份到 WebDAV',
-          subtitle: hasWebDav
-              ? (prefs.getString('webdav_server') ?? '')
-              : '未配置服务器，点击填写',
-          onTap: _busy ? null : () => _webdavFlow(restore: false),
-        ),
-        ConfigRow.open(
-          glyph: AppGlyphs.cloudDownload,
-          title: '从 WebDAV 恢复',
-          subtitle: '列出云端备份并选择恢复',
-          onTap: _busy ? null : () => _webdavFlow(restore: true),
-        ),
+        for (var i = 0; i < rows.length; i++)
+          p.ItemPositionProvider(
+            position: p.ItemPosition.get(i, rows.length),
+            child: rows[i],
+          ),
         if (_busy)
           const Padding(
             padding: EdgeInsets.fromLTRB(16, 8, 16, 0),
@@ -518,54 +526,63 @@ class _UpdateRowsState extends State<_UpdateRows> {
       scope.prefs.getString('download_mirror') ?? 'direct',
     );
     final hasNew = _latest != null && _status.startsWith('发现新版本');
+    // 本节共 1（关于行）+ N（更新行）行：本组从第 2 行起算，最后一行收底。
+    final rows = <Widget>[
+      ConfigRow(
+        glyph: AppGlyphs.systemUpdate,
+        title: const Text('检查更新'),
+        subtitle: _status.isEmpty
+            ? Text('当前版本 ${_currentVersion.isEmpty ? '…' : _currentVersion}')
+            : Text(_status),
+        trailingInset: ConfigRow.chevronInset,
+        trailing: _checking
+            ? const p.ActivityIndicator(size: 18)
+            : const p.GlyphIcon(p.Glyphs.chevronForward, size: 18),
+        onTap: _checking ? null : _check,
+      ),
+      if (hasNew)
+        ConfigRow.open(
+          glyph: AppGlyphs.download,
+          title: '下载新版本 APK',
+          subtitle: _latest!.tag,
+          onTap: _latest!.apkUrl.isEmpty
+              ? null
+              : () {
+                  final url = UpdateService.applyMirror(
+                    _latest!.apkUrl,
+                    mirror.prefix,
+                  );
+                  SystemBridge.openUrl(url);
+                },
+        ),
+      ConfigRow.options<String>(
+        glyph: AppGlyphs.globe,
+        title: '下载镜像源',
+        options: [for (final m in downloadMirrors) m.id],
+        value: mirror.id,
+        labelOf: (id) => mirrorById(id).label,
+        onChanged: _setMirror,
+      ),
+      ConfigRow.toggle(
+        glyph: AppGlyphs.sun,
+        title: '接收预览版更新',
+        subtitle: '开启后检查更新会包含预发布版本',
+        value: _prerelease,
+        onChanged: (value) async {
+          setState(() => _prerelease = value);
+          final prefs = AppScope.of(context).prefs;
+          await prefs.setBool('update_prerelease', value);
+        },
+      ),
+    ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        ConfigRow(
-          glyph: AppGlyphs.systemUpdate,
-          title: const Text('检查更新'),
-          subtitle: _status.isEmpty
-              ? Text('当前版本 ${_currentVersion.isEmpty ? '…' : _currentVersion}')
-              : Text(_status),
-          trailing: _checking
-              ? const p.ActivityIndicator(size: 18)
-              : const p.GlyphIcon(p.Glyphs.chevronForward, size: 18),
-          onTap: _checking ? null : _check,
-        ),
-        if (hasNew)
-          ConfigRow.open(
-            glyph: AppGlyphs.download,
-            title: '下载新版本 APK',
-            subtitle: _latest!.tag,
-            onTap: _latest!.apkUrl.isEmpty
-                ? null
-                : () {
-                    final url = UpdateService.applyMirror(
-                      _latest!.apkUrl,
-                      mirror.prefix,
-                    );
-                    SystemBridge.openUrl(url);
-                  },
+        for (var i = 0; i < rows.length; i++)
+          p.ItemPositionProvider(
+            position: p.ItemPosition.get(i + 1, rows.length + 1),
+            child: rows[i],
           ),
-        ConfigRow.options<String>(
-          glyph: AppGlyphs.globe,
-          title: '下载镜像源',
-          options: [for (final m in downloadMirrors) m.id],
-          value: mirror.id,
-          labelOf: (id) => mirrorById(id).label,
-          onChanged: _setMirror,
-        ),
-        ConfigRow.toggle(
-          glyph: AppGlyphs.sun,
-          title: '接收预览版更新',
-          subtitle: '开启后检查更新会包含预发布版本',
-          value: _prerelease,
-          onChanged: (value) async {
-            setState(() => _prerelease = value);
-            final prefs = AppScope.of(context).prefs;
-            await prefs.setBool('update_prerelease', value);
-          },
-        ),
       ],
     );
   }
@@ -719,121 +736,117 @@ class _IconRowsState extends State<_IconRows> {
   @override
   Widget build(BuildContext context) {
     final scheme = context.colorScheme;
-    return p.ItemPositionProvider(
-      position: p.ItemPosition.startAndEnd,
-      child: p.Card(
-        shape: p.AppShape.of(const BorderRadius.all(Radius.circular(26))),
-        padding: const EdgeInsets.all(14),
-        inert: true,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                for (var i = 0; i < _iconChoices.length; i++)
-                  Expanded(
-                    child: p.PressSurface(
-                      fill: _selected == _iconChoices[i].id
-                          ? scheme.primaryContainer
-                          : scheme.surfaceContainerHigh,
-                      shape: p.AppShape.all(20),
-                      selected: _selected == _iconChoices[i].id,
-                      side: BorderSide(
-                        width: 2,
-                        color: _selected == _iconChoices[i].id
-                            ? scheme.primary
-                            : p.Colors.transparent,
-                      ),
-                      onPressed: _applying
-                          ? null
-                          : () => _apply(_iconChoices[i]),
-                      padding: const EdgeInsets.all(3),
-                      child: Column(
-                        children: [
-                          Stack(
-                            children: [
-                              ClipRSuperellipse(
-                                borderRadius: BorderRadius.circular(20),
-                                child: Image.asset(
-                                  _iconChoices[i].asset,
-                                  width: 64,
-                                  height: 64,
-                                ),
+    final position = p.ItemPositionProvider.of(context)?.position;
+    return p.Card(
+      shape: p.AppShape.of(p.listItemRadiusOf(position)),
+      padding: const EdgeInsets.all(14),
+      inert: true,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              for (var i = 0; i < _iconChoices.length; i++)
+                Expanded(
+                  child: p.PressSurface(
+                    fill: _selected == _iconChoices[i].id
+                        ? scheme.primaryContainer
+                        : scheme.surfaceContainerHigh,
+                    shape: p.AppShape.all(20),
+                    selected: _selected == _iconChoices[i].id,
+                    side: BorderSide(
+                      width: 2,
+                      color: _selected == _iconChoices[i].id
+                          ? scheme.primary
+                          : p.Colors.transparent,
+                    ),
+                    onPressed: _applying ? null : () => _apply(_iconChoices[i]),
+                    padding: const EdgeInsets.all(3),
+                    child: Column(
+                      children: [
+                        Stack(
+                          children: [
+                            ClipRSuperellipse(
+                              borderRadius: BorderRadius.circular(20),
+                              child: Image.asset(
+                                _iconChoices[i].asset,
+                                width: 64,
+                                height: 64,
                               ),
-                              if (_selected == _iconChoices[i].id)
-                                Positioned(
-                                  right: 0,
-                                  top: 0,
-                                  child: p.Surface(
-                                    color: scheme.primary,
-                                    shape: p.AppShape.circle,
-                                    child: Padding(
-                                      padding: const EdgeInsets.all(2),
-                                      child: p.GlyphIcon(
-                                        p.Glyphs.check,
-                                        size: 12,
-                                        color: scheme.onPrimary,
-                                      ),
+                            ),
+                            if (_selected == _iconChoices[i].id)
+                              Positioned(
+                                right: 0,
+                                top: 0,
+                                child: p.Surface(
+                                  color: scheme.primary,
+                                  shape: p.AppShape.circle,
+                                  child: Padding(
+                                    padding: const EdgeInsets.all(2),
+                                    child: p.GlyphIcon(
+                                      p.Glyphs.check,
+                                      size: 12,
+                                      color: scheme.onPrimary,
                                     ),
                                   ),
                                 ),
-                            ],
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            _iconChoices[i].label,
-                            style: p.AppTextStyle.caption2
-                                .of(
-                                  context,
-                                  emphasized: _selected == _iconChoices[i].id,
-                                )
-                                .copyWith(
-                                  color: _selected == _iconChoices[i].id
-                                      ? scheme.onPrimaryContainer
-                                      : scheme.onSurfaceVariant,
-                                ),
-                          ),
-                        ],
-                      ),
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          _iconChoices[i].label,
+                          style: p.AppTextStyle.caption2
+                              .of(
+                                context,
+                                emphasized: _selected == _iconChoices[i].id,
+                              )
+                              .copyWith(
+                                color: _selected == _iconChoices[i].id
+                                    ? scheme.onPrimaryContainer
+                                    : scheme.onSurfaceVariant,
+                              ),
+                        ),
+                      ],
                     ),
                   ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                Expanded(
-                  child: _MiniAction(
-                    icon: AppGlyphs.imageAdd,
-                    label: '从本地导入',
-                    onTap: _busy ? null : _importFromLocal,
-                  ),
                 ),
-              ],
-            ),
-            if (_importStatus.isNotEmpty) ...[
-              const SizedBox(height: 8),
-              Text(
-                _importStatus,
-                style: p.AppTextStyle.caption2
-                    .of(context)
-                    .copyWith(color: scheme.onSurfaceVariant),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: _MiniAction(
+                  icon: AppGlyphs.imageAdd,
+                  label: '从本地导入',
+                  onTap: _busy ? null : _importFromLocal,
+                ),
               ),
             ],
-            if (_busy) ...[
-              const SizedBox(height: 8),
-              const p.LinearProgressIndicator(minHeight: 2),
-            ],
-            const SizedBox(height: 10),
+          ),
+          if (_importStatus.isNotEmpty) ...[
+            const SizedBox(height: 8),
             Text(
-              '切换后桌面图标会在几秒内刷新；部分启动器可能需要重新进入桌面。'
-              '「从本地导入」会以所选图片创建桌面快捷方式（与原图标并存）。',
+              _importStatus,
               style: p.AppTextStyle.caption2
                   .of(context)
                   .copyWith(color: scheme.onSurfaceVariant),
             ),
           ],
-        ),
+          if (_busy) ...[
+            const SizedBox(height: 8),
+            const p.LinearProgressIndicator(minHeight: 2),
+          ],
+          const SizedBox(height: 10),
+          Text(
+            '切换后桌面图标会在几秒内刷新；部分启动器可能需要重新进入桌面。'
+            '「从本地导入」会以所选图片创建桌面快捷方式（与原图标并存）。',
+            style: p.AppTextStyle.caption2
+                .of(context)
+                .copyWith(color: scheme.onSurfaceVariant),
+          ),
+        ],
       ),
     );
   }
@@ -908,21 +921,20 @@ class _ThemeSwatches extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = context.colorScheme;
     final level = context.raisedSurfaceLevel;
-    return p.ItemPositionProvider(
-      position: p.ItemPosition.startAndEnd,
-      child: p.Card(
-        shape: p.AppShape.of(const BorderRadius.all(Radius.circular(26))),
-        padding: const EdgeInsets.all(10),
-        inert: true,
-        child: p.SurfaceScope(
-          level: level,
-          child: Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            children: [
-              for (final option in appThemes) _swatch(context, scheme, option),
-            ],
-          ),
+    // 色板是分组首行：只圆上角、底边与后续选项行齐平相接（iOS 分组列表）。
+    final position = p.ItemPositionProvider.of(context)?.position;
+    return p.Card(
+      shape: p.AppShape.of(p.listItemRadiusOf(position)),
+      padding: const EdgeInsets.all(10),
+      inert: true,
+      child: p.SurfaceScope(
+        level: level,
+        child: Wrap(
+          spacing: 6,
+          runSpacing: 6,
+          children: [
+            for (final option in appThemes) _swatch(context, scheme, option),
+          ],
         ),
       ),
     );

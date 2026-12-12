@@ -179,7 +179,7 @@ void main() {
           );
           expect(rect.left, greaterThanOrEqualTo(bounds.left - 0.01));
           expect(rect.right, lessThanOrEqualTo(bounds.right + 0.01));
-          expect(rect.size.shortestSide, greaterThanOrEqualTo(48));
+          expect(rect.size.shortestSide, greaterThanOrEqualTo(40));
           expect(chip.hitTestable(), findsOneWidget);
         }
         expect(tester.takeException(), isNull);
@@ -212,15 +212,20 @@ void main() {
             )
             .where((w) => w.padding == const EdgeInsets.all(3));
         expect(iconSurfaces, hasLength(4));
-        expect(
-          iconSurfaces.where((w) => w.side.color.a > 0),
-          hasLength(1),
-        );
+        expect(iconSurfaces.where((w) => w.side.color.a > 0), hasLength(1));
         expect(tester.takeException(), isNull);
         await tester.pumpWidget(const SizedBox.shrink());
       },
     );
   }
+
+  testWidgets('default theme is vivid deep-sea blue', (tester) async {
+    await _pumpApp(tester);
+    final scope = _scope(tester);
+    expect(scope.themeId, 'tieba_blue');
+    expect(themeStyleOf(scope.themeId), p.ColorStyle.vivid);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
 
   testWidgets('search, forum and reader content clears the floating app bar', (
     tester,

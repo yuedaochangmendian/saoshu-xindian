@@ -2,6 +2,9 @@ import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/widgets.dart';
 import 'package:prism_ui/prism_ui.dart' as p;
 
+/// 默认主题：深海蓝（TiebaLite 色板，vivid 鲜艳风格）。
+const defaultThemeId = 'tieba_blue';
+
 /// 五套主题的种子色（与原生版一致的识别色）。
 class AppThemeOption {
   final String id;
@@ -26,8 +29,10 @@ const appThemes = <AppThemeOption>[
 ];
 
 /// 取主题配置项；未知 id 回退到首个主题。
-AppThemeOption themeOptionOf(String themeId) =>
-    appThemes.firstWhere((t) => t.id == themeId, orElse: () => appThemes.first);
+AppThemeOption themeOptionOf(String themeId) => appThemes.firstWhere(
+  (t) => t.id == themeId,
+  orElse: () => appThemes.firstWhere((t) => t.id == defaultThemeId),
+);
 
 /// 色彩风格按主题分组：TiebaLite 官方色板走 `vivid`（高彩度强调色、中性表面），
 /// 基础五色与高级黑走 `tinted`（强调色与表面都带种子色相，整体更统一柔和）。

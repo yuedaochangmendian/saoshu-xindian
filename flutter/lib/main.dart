@@ -44,8 +44,9 @@ class _SaoshuAppState extends State<SaoshuApp> {
   @override
   void initState() {
     super.initState();
-    _themeId = widget.prefs.getString('theme_id') ?? 'teal';
-    if (!appThemes.any((t) => t.id == _themeId)) _themeId = 'teal';
+    // 默认主题：深海蓝（vivid 鲜艳风格）；未知/缺失 id 一并回退。
+    _themeId = widget.prefs.getString('theme_id') ?? defaultThemeId;
+    if (!appThemes.any((t) => t.id == _themeId)) _themeId = defaultThemeId;
     _favorites = Favorites(widget.prefs);
     _favorites.addListener(_rebuild);
     _colorStyle = _parseColorStyle(widget.prefs.getString('color_style'));
